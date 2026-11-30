@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/skeletons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
@@ -20,6 +21,7 @@ class CampaignDetailPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: campaignsAsync.when(
+        skipLoadingOnRefresh: false,
         data: (campaigns) {
           final campaign = campaigns.firstWhere(
             (c) => c.id == campaignId,
@@ -27,7 +29,7 @@ class CampaignDetailPage extends ConsumerWidget {
           );
 
           if (campaign.id.isEmpty) {
-            return RefreshIndicator(
+            return RefreshIndicator.noSpinner(
               onRefresh: () async {
                 await Future.wait([
                   ref.refresh(campaignsProvider.future),
@@ -35,8 +37,6 @@ class CampaignDetailPage extends ConsumerWidget {
                   ref.read(authNotifierProvider.notifier).refreshProfile(),
                 ]);
               },
-              color: AppColors.primaryBlue,
-              backgroundColor: Colors.white,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
@@ -58,7 +58,7 @@ class CampaignDetailPage extends ConsumerWidget {
 
           return Stack(
             children: [
-              RefreshIndicator(
+              RefreshIndicator.noSpinner(
                 onRefresh: () async {
                   await Future.wait([
                     ref.refresh(campaignsProvider.future),
@@ -66,8 +66,6 @@ class CampaignDetailPage extends ConsumerWidget {
                     ref.read(authNotifierProvider.notifier).refreshProfile(),
                   ]);
                 },
-                color: AppColors.primaryBlue,
-                backgroundColor: Colors.white,
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
@@ -241,8 +239,8 @@ class CampaignDetailPage extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue)),
-        error: (e, _) => RefreshIndicator(
+        loading: () => const SkeletonDetailPage(heroHeight: 240),
+        error: (e, _) => RefreshIndicator.noSpinner(
           onRefresh: () async {
             await Future.wait([
               ref.refresh(campaignsProvider.future),
@@ -250,8 +248,6 @@ class CampaignDetailPage extends ConsumerWidget {
               ref.read(authNotifierProvider.notifier).refreshProfile(),
             ]);
           },
-          color: AppColors.primaryBlue,
-          backgroundColor: Colors.white,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [

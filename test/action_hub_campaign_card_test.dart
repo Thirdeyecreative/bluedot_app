@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:bluedot_app/core/widgets/skeletons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bluedot_app/features/home/models/campaign_model.dart';
 import 'package:bluedot_app/features/action_hub/pages/action_hub_page.dart';
@@ -6,6 +9,29 @@ import 'package:bluedot_app/features/home/providers/home_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
+  testWidgets('Campaign skeleton fits a compact screen while loading', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 680));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final campaigns = Completer<List<Campaign>>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [campaignsProvider.overrideWith((_) => campaigns.future)],
+        child: const MaterialApp(home: ActionHubPage(initialTab: 0)),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(SkeletonContentCards), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    campaigns.complete([]);
+    await tester.pumpAndSettle();
+    expect(find.byType(SkeletonContentCards), findsNothing);
+  });
+
   group('Campaign Model & Action Hub Card Tests', () {
     test('Campaign model parses dates, health status, and manager correctly', () {
       final json = {

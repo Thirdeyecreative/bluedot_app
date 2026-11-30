@@ -1,3 +1,6 @@
+import '../../features/home/widgets/stories_swipe_home.dart';
+import '../../features/profile/pages/impact_profile_page.dart';
+import '../../features/home/pages/story_feed_page.dart';
 // ignore_for_file: unnecessary_underscores
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,6 +76,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(
+        path: '/impact/:reference',
+        builder: (_, state) =>
+            ImpactProfilePage(reference: state.pathParameters['reference']!),
+      ),
+      GoRoute(
         path: '/splash',
         builder: (context, state) => const SplashPage(),
       ),
@@ -121,13 +129,38 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     parentNavigatorKey: rootNavigatorKey,
+                    path: 'stories',
+                    pageBuilder: (_, state) => CustomTransitionPage<void>(
+                      key: state.pageKey,
+                      opaque: false,
+                      transitionDuration: state.extra == storiesDragCompleted
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      reverseTransitionDuration: const Duration(milliseconds: 235),
+                      child: const StoriesSwipeHome(child: StoryFeedPage()),
+                      transitionsBuilder: (context, animation, _, child) =>
+                          MediaQuery.disableAnimationsOf(context)
+                          ? child
+                          : SlideTransition(
+                            position: animation.drive(
+                              Tween(begin: const Offset(1, 0), end: Offset.zero)
+                                  .chain(CurveTween(curve: Curves.easeInOutCubic)),
+                            ),
+                            child: child,
+                          ),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: rootNavigatorKey,
                     path: 'blogs',
-                    builder: (__, _) => const AllBlogsPage(),
+                    builder: (__, _) => const StoriesSwipeHome(child: AllBlogsPage()),
                   ),
                   GoRoute(
                     parentNavigatorKey: rootNavigatorKey,
                     path: 'blog/:slug',
-                    builder: (_, state) => BlogDetailPage(slug: state.pathParameters['slug']!),
+                    builder: (_, state) => StoriesSwipeHome(
+                      child: BlogDetailPage(slug: state.pathParameters['slug']!),
+                    ),
                   ),
                 ],
               ),

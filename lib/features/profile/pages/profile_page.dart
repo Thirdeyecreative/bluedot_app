@@ -27,6 +27,20 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
+  bool _refreshing = false;
+
+  Future<void> _refreshProfile() async {
+    setState(() => _refreshing = true);
+    try {
+      await ref.read(authNotifierProvider.notifier).refreshProfile();
+      if (!mounted) return;
+      await ref.refresh(badgesProvider.future);
+    } catch (_) {
+      // Badge errors are rendered in the badges section.
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
   @override
   void initState() {
     super.initState();
@@ -64,12 +78,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         context.go('/home');
       },
       child: Scaffold(
-        body: RefreshIndicator(
-          onRefresh: () async {
-            await ref.read(authNotifierProvider.notifier).refreshProfile();
-            ref.invalidate(badgesProvider);
-          },
-          color: AppColors.primaryBlue,
+        body: RefreshIndicator.noSpinner(
+          onRefresh: _refreshProfile,
           child: CustomScrollView(
             slivers: [
           SliverAppBar(
@@ -93,6 +103,30 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               ),
             ],
           ),
+          if (_refreshing)
+            const SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  AppSkeleton(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: SkeletonPanel(
+                        child: Row(
+                          children: [
+                            Bone.circle(size: 72),
+                            SizedBox(width: 16),
+                            Expanded(child: SkeletonTextLines(width: 140)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  SkeletonRowCards(count: 3, height: 82, width: 104),
+                  SkeletonContentCards(count: 2),
+                ],
+              ),
+            )
+          else
           SliverToBoxAdapter(
             child: Column(
               children: [
@@ -483,6 +517,7 @@ class _BadgesSection extends StatelessWidget {
           ),
         ),
         badges.when(
+          skipLoadingOnRefresh: false,
           data: (list) => list.isEmpty
               ? const Padding(
                   padding: EdgeInsets.all(16),

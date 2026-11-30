@@ -63,6 +63,7 @@ class _EventCheckinPageState extends ConsumerState<EventCheckinPage> with Widget
     if (token == null || token.isEmpty) return;
 
     setState(() => _processing = true);
+    var completed = false;
     await _scanner.stop();
 
     try {
@@ -84,6 +85,7 @@ class _EventCheckinPageState extends ConsumerState<EventCheckinPage> with Widget
               xpLabel: '+${r.xpAwarded} XP',
             );
           }
+          completed = true;
           if (mounted) context.pop();
         },
         loading: () async {},
@@ -94,7 +96,10 @@ class _EventCheckinPageState extends ConsumerState<EventCheckinPage> with Widget
     } catch (e) {
       if (mounted) AppFeedback.showError(context, e);
     } finally {
-      if (mounted) setState(() => _processing = false);
+      if (mounted && !completed) {
+        setState(() => _processing = false);
+        await _scanner.start();
+      }
     }
   }
 

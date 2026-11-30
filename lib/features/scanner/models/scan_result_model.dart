@@ -3,6 +3,7 @@ class ScanResult {
   final String message;
   final String treeId;
   final String? speciesMatched;
+  final String? taggerProfileRef;
   final bool isNewSpecies;
   final int pointsAwarded;
   final int totalPoints;
@@ -15,6 +16,7 @@ class ScanResult {
     required this.message,
     required this.treeId,
     this.speciesMatched,
+    this.taggerProfileRef,
     this.isNewSpecies = false,
     required this.pointsAwarded,
     required this.totalPoints,
@@ -28,6 +30,7 @@ class ScanResult {
         message: json['message'] as String? ?? '',
         treeId: json['tree_id'] as String? ?? '',
         speciesMatched: json['species_matched'] as String?,
+        taggerProfileRef: json['tagger_profile_ref'] as String?,
         isNewSpecies: json['is_new_species'] as bool? ?? false,
         pointsAwarded: json['points_awarded'] as int? ?? 0,
         totalPoints: json['total_points'] as int? ?? 0,
@@ -41,6 +44,7 @@ class ScanResult {
       );
 
   bool get isNewTag => status == 'new_tag';
+  bool get isInformationOnly => status == 'plant_info';
   bool get isNotIdentified => status == 'not_identified';
 }
 

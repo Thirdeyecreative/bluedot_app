@@ -150,6 +150,8 @@ class ApiClient {
     String url, {
     required Map<String, String> fields,
     List<File> files = const [],
+    List<int>? fileBytes,
+    String? filename,
     String fileField = 'images',
     bool requireAuth = true,
     Duration? timeout,
@@ -170,6 +172,14 @@ class ApiClient {
           contentType: _imageMediaType(file.path),
           ),
         );
+      }
+      if (fileBytes != null && filename != null) {
+        request.files.add(http.MultipartFile.fromBytes(
+          fileField,
+          fileBytes,
+          filename: filename,
+          contentType: _imageMediaType(filename),
+        ));
       }
       final streamed = await request.send();
       return http.Response.fromStream(streamed);

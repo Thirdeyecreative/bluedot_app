@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../core/services/push_notification_service.dart';
+import '../../../core/services/storage_service.dart';
 import '../data/auth_repository.dart';
 import '../models/user_model.dart';
 
@@ -79,9 +80,15 @@ class AuthNotifier extends Notifier<AsyncValue<void>> {
     required String fullName,
     required String email,
     required String city,
+    List<int>? avatarBytes,
+    String? avatarName,
   }) async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
+      // Upload first so saving the name cannot complete onboarding without a photo.
+      if (avatarBytes != null && avatarName != null) {
+        await _repo.uploadInitialAvatar(avatarBytes, avatarName);
+      }
       final user = await _repo.updateProfile(
         fullName: fullName,
         email: email,
@@ -122,14 +129,32 @@ class AuthNotifier extends Notifier<AsyncValue<void>> {
     await _repo.signOut();
   }
 
+  /// Permanently deletes the user's account and cleans up all local state.
+  ///
+  /// Cleanup order matters:
+  ///   1. Clear FCM token from backend (requires a valid auth session)
+  ///   2. Delete the account on the server + sign out of Supabase
+  ///   3. Wipe local secure storage (tokens, cached user info)
+  ///   4. Clear in-memory user state
+  ///   5. Force auth-state re-evaluation → redirects to login
+  ///
+  /// Throws on failure so the caller (settings page) can show its own error UI.
+  /// Does NOT set global loading state — the page handles its own loading UX.
   Future<void> deleteAccount() async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
-      await _repo.deleteProfile();
-      // On success, the repository clears local auth session and Supabase auth,
-      // which triggers the Supabase onAuthStateChange listener above,
-      // invalidating state and routing the user to login automatically.
-    });
+    // 1. Clear FCM token BEFORE account deletion (needs valid auth session)
+    await ref.read(pushNotificationServiceProvider).clearTokenOnLogout();
+
+    // 2. Delete the account on the backend + best-effort Supabase sign-out
+    await _repo.deleteProfile();
+
+    // 3. Wipe all local secure storage (auth_token, user_phone, user_name)
+    await ref.read(storageServiceProvider).clearAll();
+
+    // 4. Clear in-memory user state
+    ref.read(currentUserProvider.notifier).set(null);
+
+    // 5. Force auth state re-evaluation → redirects to login
+    ref.invalidate(authStateProvider);
   }
 }
 

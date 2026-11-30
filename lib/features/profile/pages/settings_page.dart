@@ -10,6 +10,7 @@ import '../../../core/services/app_update_service.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/widgets/server_settings_modal.dart';
+import '../../../core/widgets/skeletons.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../action_hub/widgets/checkout_pan_field.dart';
 import '../../home/data/notifications_repository.dart';
@@ -276,7 +277,7 @@ class SettingsPage extends ConsumerWidget {
                 onChanged: (_) => ref.read(_pushEnabledProvider.notifier).toggle(context),
                 activeTrackColor: AppColors.primaryBlue,
               ),
-              loading: () => const SizedBox(width: 48, height: 24, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+              loading: () => const AppSkeleton(child: Bone(width: 48, height: 24, borderRadius: BorderRadius.all(Radius.circular(12)))),
               error: (_, __) => const Icon(Icons.error_outline_rounded, color: AppColors.errorRed),
             ),
           ),
@@ -424,36 +425,170 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  void _confirmDeleteAccount(BuildContext context, WidgetRef ref) {
+  /// Shows a typed-confirmation dialog for permanent account deletion.
+  ///
+  /// Design decisions:
+  ///   • The user must type "DELETE" to unlock the button — prevents accidental
+  ///     taps on a permanent, irreversible action.
+  ///   • The dialog stays open with a loading spinner while the request runs,
+  ///     preventing double-taps and giving clear feedback.
+  ///   • Uses the **page's** BuildContext (captured via `pageContext`) for
+  ///     SnackBars and navigation, NOT the dialog's context which becomes
+  ///     unmounted after `Navigator.pop`.
+  ///   • `barrierDismissible: false` during deletion ensures the user can't
+  ///     dismiss the dialog mid-request.
+  void _confirmDeleteAccount(BuildContext pageContext, WidgetRef ref) {
     showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete Account?', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.errorRed)),
-        content: const Text('This will permanently delete all your data, scans, and badges. Your tax receipts and impact points will be anonymized. This action cannot be undone.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Deleting account...'), duration: Duration(seconds: 1)),
-              );
+      context: pageContext,
+      barrierDismissible: true,
+      builder: (dialogContext) => _DeleteAccountDialog(
+        pageContext: pageContext,
+        ref: ref,
+      ),
+    );
+  }
+}
 
-              try {
-                await ref.read(authNotifierProvider.notifier).deleteAccount();
-                if (context.mounted) context.go('/login');
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Failed to delete account: $e'), backgroundColor: AppColors.errorRed),
-                  );
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.errorRed),
-            child: const Text('Delete'),
+// ── Delete Account Confirmation Dialog ────────────────────────────────────────
+
+/// Typed-confirmation dialog that requires the user to type "DELETE" before
+/// the action is enabled. Shows a loading spinner inside the dialog while the
+/// request is in flight, preventing double-taps and accidental dismissal.
+class _DeleteAccountDialog extends StatefulWidget {
+  /// The **page's** BuildContext — used for SnackBars and navigation after the
+  /// dialog is dismissed. The dialog's own context becomes unmounted after pop.
+  final BuildContext pageContext;
+  final WidgetRef ref;
+
+  const _DeleteAccountDialog({
+    required this.pageContext,
+    required this.ref,
+  });
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _controller = TextEditingController();
+  bool _isDeleting = false;
+
+  /// True only when the user has typed exactly "DELETE" (case-insensitive).
+  bool get _isConfirmed => _controller.text.trim().toUpperCase() == 'DELETE';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _performDeletion() async {
+    setState(() => _isDeleting = true);
+
+    try {
+      await widget.ref.read(authNotifierProvider.notifier).deleteAccount();
+
+      // Dismiss the dialog first, then navigate using the page's context.
+      if (mounted) Navigator.pop(context);
+      if (widget.pageContext.mounted) {
+        widget.pageContext.go('/login');
+      }
+    } catch (e) {
+      // Deletion failed — dismiss loading and show an error on the page.
+      if (mounted) {
+        setState(() => _isDeleting = false);
+      }
+      if (widget.pageContext.mounted) {
+        ScaffoldMessenger.of(widget.pageContext).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete account: $e'),
+            backgroundColor: AppColors.errorRed,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      // Block back-gesture / barrier-tap while the request is in flight.
+      canPop: !_isDeleting,
+      child: AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: AppColors.errorRed, size: 24),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Delete Account?',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.errorRed),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This will permanently delete all your data, scans, and badges. '
+              'Your tax receipts and impact points will be anonymized. '
+              'This action cannot be undone.',
+              style: TextStyle(fontSize: 14, height: 1.5),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Type DELETE to confirm:',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _controller,
+              enabled: !_isDeleting,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                hintText: 'DELETE',
+                hintStyle: TextStyle(color: Colors.grey.shade400),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: AppColors.errorRed.withAlpha(100)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppColors.errorRed, width: 1.5),
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _isDeleting ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            onPressed: (_isConfirmed && !_isDeleting) ? _performDeletion : null,
+            icon: _isDeleting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.delete_forever_rounded, size: 18),
+            label: Text(_isDeleting ? 'Deleting...' : 'Delete My Account'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.errorRed,
+              disabledBackgroundColor: AppColors.errorRed.withAlpha(80),
+              foregroundColor: Colors.white,
+              disabledForegroundColor: Colors.white70,
+            ),
           ),
         ],
       ),
@@ -526,7 +661,7 @@ class TaxVaultPage extends ConsumerWidget {
           // Donation list
           Expanded(
             child: donationsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SingleChildScrollView(child: SkeletonContentCards()),
               error: (e, st) => Center(child: Text('Error loading donations: $e')),
               data: (donations) {
                 if (donations.isEmpty) {

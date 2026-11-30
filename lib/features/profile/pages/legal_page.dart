@@ -1,3 +1,4 @@
+import '../../../core/widgets/skeletons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -154,7 +155,9 @@ class _LegalPageState extends ConsumerState<LegalPage> {
           ),
         ],
       ),
-      body: Align(
+      body: _isLoading
+          ? const SingleChildScrollView(child: SkeletonContentCards(count: 4, coverHeight: 46))
+          : Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),

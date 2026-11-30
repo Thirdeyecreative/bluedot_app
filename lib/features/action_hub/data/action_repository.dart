@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/services/api_client.dart';
+import '../../../core/services/foreground_location.dart';
 import '../models/event_model.dart';
 
 final actionRepositoryProvider = Provider<ActionRepository>((ref) {
@@ -53,19 +54,27 @@ class ActionRepository {
     String eventId,
     String token,
   ) async {
+    final location = await _volunteerLocation(eventId);
     final data = await _api.post(
       ApiConfig.appEventCheckin,
-      body: {'event_id': eventId, 'token': token},
+      body: {'event_id': eventId, 'token': token, if (location != null) 'location': location},
     );
     return (data as Map<String, dynamic>?) ?? {};
   }
 
   Future<Map<String, dynamic>> checkOutEvent(String eventId) async {
+    final location = await _volunteerLocation(eventId);
     final data = await _api.post(
       ApiConfig.appEventCheckout,
-      body: {'event_id': eventId},
+      body: {'event_id': eventId, if (location != null) 'location': location},
     );
     return (data as Map<String, dynamic>?) ?? {};
+  }
+
+  Future<Map<String, Object>?> _volunteerLocation(String eventId) async {
+    final event = await fetchEventById(eventId);
+    if (!event.volunteerLocationRequired || !event.isUserVolunteered) return null;
+    return locationEvidence(await captureForegroundLocation());
   }
 
   Future<DonationPolicy> fetchDonationPolicy() async {

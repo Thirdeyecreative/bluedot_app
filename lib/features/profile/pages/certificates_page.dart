@@ -24,7 +24,10 @@ class CertificatesPage extends ConsumerWidget {
         leading: const BackButton(),
       ),
       body: certs.when(
-        loading: () => const SkeletonCardList(count: 3, height: 150),
+        loading: () => const SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(),
+          child: SkeletonContentCards(coverHeight: 100),
+        ),
         error: (_, _) => Center(
           child: TextButton(
             onPressed: () => ref.invalidate(certificatesProvider),

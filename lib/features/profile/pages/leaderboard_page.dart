@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,7 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage> {
     return Scaffold(
       backgroundColor: AppColors.primaryBlue,
       body: leaderboardState.when(
+        skipLoadingOnRefresh: false,
         loading: () => AppSkeleton(
           child: Column(
             children: [
@@ -351,6 +353,17 @@ class _PodiumSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reference = entry['profile_ref'] as String?;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: reference == null
+          ? null
+          : () => context.push('/impact/${Uri.encodeComponent(reference)}'),
+      child: _buildEntry(context),
+    );
+  }
+
+  Widget _buildEntry(BuildContext context) {
     final fullName = entry['name'] as String? ?? 'Anonymous';
     final name = fullName.split(' ').first;
 
@@ -490,8 +503,7 @@ class _LeaderList extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.primaryBlue,
+    return RefreshIndicator.noSpinner(
       onRefresh: onRefresh,
       child: ListView.builder(
         controller: scrollController,
@@ -505,16 +517,7 @@ class _LeaderList extends StatelessWidget {
           if (i == entries.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 18),
-              child: Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryBlue),
-                  ),
-                ),
-              ),
+              child: SkeletonContentCards(count: 1, padding: EdgeInsets.zero),
             );
           }
 
@@ -542,6 +545,17 @@ class _LeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reference = entry['profile_ref'] as String?;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: reference == null
+          ? null
+          : () => context.push('/impact/${Uri.encodeComponent(reference)}'),
+      child: _buildEntry(context),
+    );
+  }
+
+  Widget _buildEntry(BuildContext context) {
     final rank = (entry['rank'] as num?)?.toInt() ?? 0;
     final name = entry['name'] as String? ?? 'Anonymous';
     final level = entry['level'] as String? ?? '';

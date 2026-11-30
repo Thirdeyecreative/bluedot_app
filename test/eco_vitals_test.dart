@@ -1,3 +1,7 @@
+import 'package:bluedot_app/features/home/pages/story_feed_page.dart';
+import 'package:bluedot_app/features/home/widgets/stories_swipe_home.dart';
+import 'dart:async';
+
 import 'package:bluedot_app/core/config/api_config.dart';
 import 'package:bluedot_app/core/constants/app_colors.dart';
 import 'package:bluedot_app/core/services/api_client.dart';
@@ -77,8 +81,20 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final router = GoRouter(
+        initialLocation: '/home',
         routes: [
-          GoRoute(path: '/', builder: (_, _) => const HomePage()),
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const HomePage(),
+            routes: [
+              GoRoute(
+                path: 'stories',
+                builder: (_, _) => const StoriesSwipeHome(
+                  child: Scaffold(body: Text('Story feed')),
+                ),
+              ),
+            ],
+          ),
           for (final path in [
             '/scanner',
             '/action-hub/suggest-site',
@@ -92,6 +108,7 @@ void main() {
         ],
       );
       addTearDown(router.dispose);
+      var releaseFeed = Completer<void>();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -102,20 +119,23 @@ void main() {
               ),
             ),
             homeFeedProvider.overrideWith(
-              (_) async => HomeFeedData(
-                hero: const AppBanner(
-                  id: 'hero',
-                  mediaUrl: 'https://example.test/hero.jpg',
-                ),
-                banners: const [
-                  AppBanner(
-                    id: 'promo',
-                    mediaUrl: 'https://example.test/promo.jpg',
+              (_) async {
+                await releaseFeed.future;
+                return HomeFeedData(
+                  hero: const AppBanner(
+                    id: 'hero',
+                    mediaUrl: 'https://example.test/hero.jpg',
                   ),
-                ],
-                campaigns: [],
-                events: [],
-              ),
+                  banners: const [
+                    AppBanner(
+                      id: 'promo',
+                      mediaUrl: 'https://example.test/promo.jpg',
+                    ),
+                  ],
+                  campaigns: [],
+                  events: [],
+                );
+              },
             ),
             blogsProvider.overrideWith((_) async => []),
             cityAqiProvider.overrideWith(
@@ -128,7 +148,36 @@ void main() {
           child: MaterialApp.router(routerConfig: router),
         ),
       );
+      expect(find.bySemanticsLabel('Loading Home'), findsOneWidget);
+      releaseFeed.complete();
       await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Loading Home'), findsNothing);
+      releaseFeed = Completer<void>();
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 350));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.bySemanticsLabel('Loading Home'), findsOneWidget);
+      releaseFeed.complete();
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Loading Home'), findsNothing);
+
+      for (var visit = 0; visit < 2; visit++) {
+        final drag = await tester.startGesture(const Offset(305, 105));
+        await drag.moveBy(const Offset(-130, 0));
+        await tester.pump();
+        final preview = find.byType(StoryFeedPage);
+        expect(preview, findsOneWidget);
+        expect(tester.getTopLeft(preview).dx, closeTo(230, 1));
+        expect(find.byType(HomePage).hitTestable(), findsOneWidget);
+        await drag.moveBy(const Offset(-90, 0));
+        await drag.up();
+        await tester.pumpAndSettle();
+        expect(find.text('Story feed'), findsOneWidget);
+        await tester.dragFrom(const Offset(24, 220), const Offset(240, 0));
+        await tester.pumpAndSettle();
+        expect(find.byType(HomePage).hitTestable(), findsOneWidget);
+      }
+
       Rect cardBounds(String title) => tester.getRect(
         find
             .ancestor(of: find.text(title), matching: find.byType(InkWell))
@@ -246,6 +295,7 @@ void main() {
         tester.getTopLeft(banner('promo')).dy,
         greaterThanOrEqualTo(tester.getBottomLeft(banner('hero')).dy),
       );
+
     },
   );
 

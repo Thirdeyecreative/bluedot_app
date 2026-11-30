@@ -141,7 +141,7 @@ class _DrivesTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(eventsProvider);
-    return RefreshIndicator(
+    return RefreshIndicator.noSpinner(
       onRefresh: () async {
         await Future.wait([
           ref.refresh(eventsProvider.future),
@@ -149,9 +149,8 @@ class _DrivesTab extends ConsumerWidget {
           ref.read(authNotifierProvider.notifier).refreshProfile(),
         ]);
       },
-      color: AppColors.primaryBlue,
-      backgroundColor: AppColors.surfaceCard,
       child: events.when(
+        skipLoadingOnRefresh: false,
         data: (list) => list.isEmpty
             ? ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -169,7 +168,10 @@ class _DrivesTab extends ConsumerWidget {
                     .fadeIn(delay: (80 * i).ms)
                     .slideY(begin: 0.05, end: 0, delay: (80 * i).ms),
               ),
-        loading: () => const SkeletonCardList(count: 3, height: 220),
+        loading: () => const SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(),
+          child: SkeletonContentCards(coverHeight: 142),
+        ),
         error: (e, _) => ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
@@ -367,7 +369,7 @@ class _CampaignsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final campaigns = ref.watch(campaignsProvider);
-    return RefreshIndicator(
+    return RefreshIndicator.noSpinner(
       onRefresh: () async {
         await Future.wait([
           ref.refresh(campaignsProvider.future),
@@ -375,9 +377,8 @@ class _CampaignsTab extends ConsumerWidget {
           ref.read(authNotifierProvider.notifier).refreshProfile(),
         ]);
       },
-      color: AppColors.primaryBlue,
-      backgroundColor: AppColors.surfaceCard,
       child: campaigns.when(
+        skipLoadingOnRefresh: false,
         data: (list) => list.isEmpty
             ? ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -395,7 +396,10 @@ class _CampaignsTab extends ConsumerWidget {
                     .fadeIn(delay: (80 * i).ms)
                     .slideY(begin: 0.05, end: 0, delay: (80 * i).ms),
               ),
-        loading: () => const SkeletonCardList(count: 3, height: 220),
+        loading: () => const SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(),
+          child: SkeletonContentCards(coverHeight: 142),
+        ),
         error: (e, _) => ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [

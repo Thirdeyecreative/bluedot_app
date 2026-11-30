@@ -59,8 +59,7 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
     final isFetchingMore = ref.watch(isFetchingMoreProvider);
     final searchQuery = ref.watch(searchQueryProvider).trim();
     final list = speciesAsync.value;
-    final isInitialLoading = speciesAsync.isLoading && list == null;
-    final isSearchingBackground = speciesAsync.isLoading && list != null;
+    final isInitialLoading = speciesAsync.isLoading;
 
     return PopScope(
       canPop: false,
@@ -69,12 +68,14 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
         context.go('/home');
       },
       child: Scaffold(
-        body: RefreshIndicator(
+        body: RefreshIndicator.noSpinner(
           onRefresh: () async {
-            ref.invalidate(speciesListProvider);
-            await Future.delayed(const Duration(milliseconds: 400));
+            try {
+              await ref.refresh(speciesListProvider.future);
+            } catch (_) {
+              // The directory renders the resulting provider state.
+            }
           },
-          color: AppColors.primaryBlue,
           child: CustomScrollView(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -128,14 +129,7 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
                         ),
                       ),
 
-                      if (isSearchingBackground)
-                        const LinearProgressIndicator(
-                          minHeight: 2,
-                          backgroundColor: Colors.transparent,
-                          color: AppColors.primaryBlue,
-                        )
-                      else
-                        const SizedBox(height: 2),
+                      const SizedBox(height: 2),
                     ],
                   ),
                 ),
@@ -202,8 +196,15 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
 
               // Main Species Content Grid
               if (isInitialLoading)
-                const SliverFillRemaining(
-                  child: SkeletonGrid(count: 8, childAspectRatio: 0.78),
+                const _SpeciesGridSkeleton(count: 8)
+              else if (speciesAsync.hasError && list == null)
+                SliverFillRemaining(
+                  child: Center(
+                    child: TextButton(
+                      onPressed: () => ref.invalidate(speciesListProvider),
+                      child: const Text('Could not load species. Retry'),
+                    ),
+                  ),
                 )
               else if (list == null || list.isEmpty)
                 SliverFillRemaining(
@@ -225,12 +226,7 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.78,
-                    ),
+                    gridDelegate: _speciesGridDelegate,
                     delegate: SliverChildBuilderDelegate(
                       (_, i) => _SpeciesCard(
                         species: list[i],
@@ -246,22 +242,8 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
 
               // Bottom Loader for infinite pagination
               if (isFetchingMore)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 8, bottom: 120),
-                    child: Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryBlue),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 120),
-                ),
+                const _SpeciesGridSkeleton(count: 2),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
             ],
           ),
         ),
@@ -271,6 +253,47 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
 }
 
 // ── Species Card Widget ─────────────────────────────────────────────────────
+
+const _speciesGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+  maxCrossAxisExtent: 220,
+  mainAxisSpacing: 12,
+  crossAxisSpacing: 12,
+  childAspectRatio: 0.78,
+);
+
+class _SpeciesGridSkeleton extends StatelessWidget {
+  const _SpeciesGridSkeleton({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+      sliver: SliverGrid.builder(
+        gridDelegate: _speciesGridDelegate,
+        itemCount: count,
+        itemBuilder: (_, _) => AppSkeleton(
+          child: SkeletonPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Bone(
+                    width: double.infinity,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const SkeletonTextLines(width: 110),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _SpeciesCard extends StatelessWidget {
   final TreeSpecies species;

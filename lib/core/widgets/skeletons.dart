@@ -172,3 +172,92 @@ class SkeletonDetailPage extends StatelessWidget {
     );
   }
 }
+
+/// Title and supporting text inside a loading card.
+class SkeletonTextLines extends StatelessWidget {
+  const SkeletonTextLines({super.key, required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(4));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Bone(width: width, height: 14, borderRadius: radius),
+        const SizedBox(height: 7),
+        Bone(width: width * 0.68, height: 9, borderRadius: radius),
+      ],
+    );
+  }
+}
+
+/// Surface for a skeleton that follows the layout of its loaded content.
+class SkeletonPanel extends StatelessWidget {
+  const SkeletonPanel({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+      ),
+      child: Padding(padding: const EdgeInsets.all(14), child: child),
+    );
+  }
+}
+
+/// Cards with either a cover image above the text or a thumbnail beside it.
+class SkeletonContentCards extends StatelessWidget {
+  const SkeletonContentCards({
+    super.key,
+    this.count = 3,
+    this.coverHeight,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final int count;
+  final double? coverHeight;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = coverHeight;
+    return AppSkeleton(
+      child: Padding(
+        padding: padding,
+        child: Column(
+          children: [
+            for (var i = 0; i < count; i++)
+              Padding(
+                padding: EdgeInsets.only(bottom: i == count - 1 ? 0 : 12),
+                child: SkeletonPanel(
+                  child: cover == null
+                      ? Row(
+                          children: [
+                            Bone(width: 64, height: 64, borderRadius: BorderRadius.circular(10)),
+                            const SizedBox(width: 12),
+                            const Expanded(child: SkeletonTextLines(width: 148)),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Bone(width: double.infinity, height: cover, borderRadius: BorderRadius.circular(10)),
+                            const SizedBox(height: 12),
+                            const SkeletonTextLines(width: 180),
+                          ],
+                        ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,9 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
-import 'package:permission_handler/permission_handler.dart';
+import '../../../core/services/foreground_location.dart';
 import '../../../core/constants/app_colors.dart';
 import '../providers/scanner_provider.dart';
 import '../models/scan_result_model.dart';
@@ -53,41 +52,19 @@ class _GreenLensPageState extends ConsumerState<GreenLensPage> {
     });
 
     try {
-      Position? position;
-      try {
-        final status = await Permission.locationWhenInUse.request();
-        if (status.isGranted) {
-          // Check if location services are enabled
-          bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-          if (serviceEnabled) {
-            try {
-              position = await Geolocator.getCurrentPosition(
-                locationSettings: const LocationSettings(
-                  accuracy: LocationAccuracy.high, 
-                  timeLimit: Duration(seconds: 15),
-                ),
-              );
-            } catch (_) {
-              // If high accuracy times out, try to get last known position
-              position = await Geolocator.getLastKnownPosition();
-            }
-          }
-        }
-      } catch (_) {
-        // Fallback to 0,0 will happen below if position is still null
-      }
-
+      final location = await captureForegroundLocation();
+      if (!mounted) return;
       final result = await ref.read(scanResultProvider.notifier).scan(
-            images: photos,
-            lat: position?.latitude ?? 0,
-            lng: position?.longitude ?? 0,
-          );
+        images: photos,
+        location: location,
+      );
       if (!mounted) return;
       if (result != null) {
-        // Trigger live refresh of user impact XP, scan history, and map markers
-        ref.read(authNotifierProvider.notifier).refreshProfile();
-        ref.invalidate(scanHistoryProvider);
-        ref.invalidate(mapTreesProvider);
+        if (result.isNewTag) {
+          ref.read(authNotifierProvider.notifier).refreshProfile();
+          ref.invalidate(scanHistoryProvider);
+          ref.invalidate(mapTreesProvider);
+        }
 
         await _showResultSheet(result);
         if (mounted) context.pop();

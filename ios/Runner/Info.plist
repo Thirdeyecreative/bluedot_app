@@ -57,6 +57,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>One blue uses your location to tag trees and verify attendance at volunteer drives.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>One blue lets you choose a photo for your profile.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>One blue uses the microphone to measure ambient acoustic tranquility and urban noise levels near trees.</string>
 </dict>

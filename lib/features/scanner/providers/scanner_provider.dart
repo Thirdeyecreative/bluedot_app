@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/scanner_repository.dart';
 import '../models/scan_result_model.dart';
@@ -14,9 +15,9 @@ class ScanResultNotifier extends Notifier<ScanResult?> {
 
   void clear() => state = null;
 
-  Future<ScanResult?> scan({required List<File> images, required double lat, required double lng}) async {
+  Future<ScanResult?> scan({required List<File> images, required Position location}) async {
     state = null;
-    final result = await ref.read(scannerRepositoryProvider).scanTree(images: images, lat: lat, lng: lng);
+    final result = await ref.read(scannerRepositoryProvider).scanTree(images: images, location: location);
     state = result;
     return result;
   }

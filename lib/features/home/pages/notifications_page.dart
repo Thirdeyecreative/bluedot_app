@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:skeletonizer/skeletonizer.dart';
+import '../../../core/widgets/skeletons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/route_dispatcher.dart';
 import '../models/notification_model.dart';
@@ -119,9 +119,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           ),
         ),
       ),
-      body: RefreshIndicator(
+      body: RefreshIndicator.noSpinner(
         onRefresh: () => ref.read(notificationsProvider.notifier).openInbox(),
-        color: AppColors.primaryBlue,
         child: _buildBody(notifState, items, unread),
       ),
     );
@@ -132,7 +131,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     List<AppNotification> items,
     int unread,
   ) {
-    if (notifState.isLoading && items.isEmpty) {
+    if (notifState.isLoading) {
       return const _NotificationsSkeleton();
     }
 
@@ -215,7 +214,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         if (itemIndex >= items.length) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            child: SkeletonContentCards(count: 1, padding: EdgeInsets.zero),
           );
         }
 

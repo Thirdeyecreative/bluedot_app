@@ -9,6 +9,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/skeletons.dart';
+import '../widgets/home_loading_view.dart';
+import '../widgets/stories_swipe_home.dart';
+import 'story_feed_page.dart';
 import '../../../core/widgets/server_settings_modal.dart';
 import '../../action_hub/models/event_model.dart';
 import '../../action_hub/pages/action_hub_page.dart' show GeneralDonationButton;
@@ -42,6 +45,18 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  bool _refreshing = false;
+  void _openStories() => context.go('/home/stories');
+
+  Widget _withStoriesSwipe(Widget child) => StoriesHorizontalSwipe(
+    incomingPage: const StoryFeedPage(),
+    onSwipe: () => context.go(
+      '/home/stories',
+      extra: storiesDragCompleted,
+    ),
+    child: child,
+  );
+
   final _scroll = ScrollController();
   StreamSubscription<Map<String, dynamic>>? _foregroundPushSub;
 
@@ -139,24 +154,32 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     final homeFeedAsync = ref.watch(homeFeedProvider);
+    if (_refreshing || homeFeedAsync.isLoading) {
+      return const HomeLoadingView();
+    }
     final campaigns = homeFeedAsync.value?.campaigns ?? const <Campaign>[];
     final blogs = ref.watch(blogsProvider);
 
     return Scaffold(
       backgroundColor:
           AppColors.backgroundCream, // Refined clean organic background
-      body: RefreshIndicator(
+      body: RefreshIndicator.noSpinner(
         onRefresh: () async {
-          ref.invalidate(homeFeedProvider);
-          ref.invalidate(blogsProvider);
-          await Future.wait([
-            ref.read(homeFeedProvider.future),
-            ref.read(blogsProvider.future),
-          ]);
+          setState(() => _refreshing = true);
+          try {
+            ref.invalidate(homeFeedProvider);
+            ref.invalidate(blogsProvider);
+            await Future.wait([
+              ref.read(homeFeedProvider.future),
+              ref.read(blogsProvider.future),
+            ]);
+          } catch (_) {
+            // The providers expose their errors to the Home sections.
+          } finally {
+            if (mounted) setState(() => _refreshing = false);
+          }
         },
-        color: AppColors.primaryBlue,
-        backgroundColor: Colors.white,
-        child: CustomScrollView(
+        child: _withStoriesSwipe(CustomScrollView(
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
@@ -193,61 +216,72 @@ class _HomePageState extends ConsumerState<HomePage> {
               title: Row(
                 children: [
                   // BlueDot Conservation Logo & Branding (Long-press to open Server Settings)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onLongPress: () => ServerSettingsModal.show(context),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(
-                          AppAssets.bluedotIcon,
-                          width: 34,
-                          height: 34,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 34,
-                            height: 34,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.eco_rounded,
-                              color: AppColors.primaryBlue,
-                              size: 20,
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onLongPress: () => ServerSettingsModal.show(context),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 48,
+                            child: Center(
+                              // The artwork fills the middle 1863 × 1937 of a 4096px canvas.
+                              child: ClipRect(
+                                child: Align(
+                                  widthFactor: 0.46,
+                                  heightFactor: 0.48,
+                                  child: Image.asset(
+                                    AppAssets.bluedotIcon,
+                                    width: 48,
+                                    height: 48,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const SizedBox.square(
+                                      dimension: 48,
+                                      child: Icon(Icons.eco_rounded, color: Colors.white, size: 22),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 9),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Text(
-                              'One blue',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.3,
-                                height: 1.1,
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: const [
+                                  Text(
+                                    'One blue',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                  Text(
+                                    'CONSERVATION',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.8,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            Text(
-                              'CONSERVATION',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const Spacer(),
+
                   IconButton(tooltip: 'Your recent scans', icon: const Icon(Icons.history, color: Colors.white), onPressed: () => context.push('/recent-scans')),
                   const _NotificationBell(isDarkHeader: true),
                   const SizedBox(width: 6),
@@ -455,7 +489,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 title: 'Stories & Eco Updates',
                 icon: Icons.auto_stories_rounded,
                 actionLabel: 'See all',
-                onAction: () => context.push('/home/blogs'),
+                onAction: _openStories,
               ),
             ),
             SliverToBoxAdapter(
@@ -489,7 +523,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

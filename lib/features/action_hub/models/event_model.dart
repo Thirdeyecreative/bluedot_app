@@ -24,6 +24,8 @@ class PlantationEvent {
   final String? userCheckedInAt;
   final String? userCheckedOutAt;
   final int? certificateDurationMinutes;
+  final bool volunteerLocationRequired;
+  final bool volunteerTreeVerified;
 
   const PlantationEvent({
     required this.id,
@@ -51,6 +53,8 @@ class PlantationEvent {
     this.userCheckedInAt,
     this.userCheckedOutAt,
     this.certificateDurationMinutes,
+    this.volunteerLocationRequired = false,
+    this.volunteerTreeVerified = false,
   });
 
   factory PlantationEvent.fromJson(Map<String, dynamic> json) => PlantationEvent(
@@ -59,6 +63,8 @@ class PlantationEvent {
         description: json['description'] as String?,
         eventDate: json['event_date'] as String?,
         eventEndTime: json['event_end_time'] as String?,
+        volunteerLocationRequired: json['volunteer_location_required'] == true,
+        volunteerTreeVerified: json['volunteer_tree_verified'] == true,
         eventStatus: json['event_status'] as String?,
         siteName: json['site_name'] as String?,
         eventTypeName: json['event_type_name'] as String?,
@@ -125,6 +131,8 @@ class PlantationEvent {
         description: description,
         eventDate: eventDate,
         eventEndTime: eventEndTime,
+        volunteerLocationRequired: volunteerLocationRequired,
+        volunteerTreeVerified: volunteerTreeVerified,
         eventStatus: eventStatus,
         siteName: siteName,
         eventTypeName: eventTypeName,

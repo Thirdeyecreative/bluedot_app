@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:geolocator/geolocator.dart';
+import '../../../core/services/foreground_location.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/services/api_client.dart';
@@ -35,14 +37,16 @@ class ScannerRepository {
 
   Future<ScanResult> scanTree({
     required List<File> images,
-    required double lat,
-    required double lng,
+    required Position location,
   }) async {
     final json = await _api.multipartPost(
       ApiConfig.scan,
       fields: {
-        'lat': lat.toString(),
-        'lng': lng.toString(),
+        'lat': location.latitude.toString(),
+        'lng': location.longitude.toString(),
+        for (final entry in locationEvidence(location).entries)
+          if (entry.key != 'latitude' && entry.key != 'longitude')
+            entry.key: entry.value.toString(),
       },
       files: images,
       fileField: 'images',

@@ -45,6 +45,7 @@ dependencies:
   mobile_scanner: ^5.0.0
 
   # Networking
+  html: ^0.15.7
   http: ^1.2.2
   http_parser: ^4.0.2
 

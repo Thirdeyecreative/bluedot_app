@@ -1,14 +1,19 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/onboarding_scaffold.dart';
 
 class CompleteProfilePage extends ConsumerStatefulWidget {
   const CompleteProfilePage({super.key});
 
   @override
-  ConsumerState<CompleteProfilePage> createState() => _CompleteProfilePageState();
+  ConsumerState<CompleteProfilePage> createState() =>
+      _CompleteProfilePageState();
 }
 
 class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
@@ -17,6 +22,66 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
   final _emailController = TextEditingController();
 
   bool _isSubmitting = false;
+  bool _isPickingPhoto = false;
+  String? _photoName;
+  Uint8List? _preview;
+
+  Future<void> _pickPhoto() async {
+    setState(() => _isPickingPhoto = true);
+    try {
+      final photo = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (photo == null) return;
+
+      final cropped = await ImageCropper().cropImage(
+        sourcePath: photo.path,
+        aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: 'Crop Avatar',
+            toolbarColor: AppColors.primaryBlue,
+            toolbarWidgetColor: Colors.white,
+            initAspectRatio: CropAspectRatioPreset.square,
+            lockAspectRatio: true,
+          ),
+          IOSUiSettings(
+            title: 'Crop Avatar',
+            aspectRatioLockEnabled: true,
+          ),
+        ],
+      );
+      if (cropped == null) return;
+
+      final bytes = await cropped.readAsBytes();
+      if (!mounted) return;
+      final fileName = cropped.path.split(RegExp(r'[/\\]')).last;
+      setState(() {
+        _photoName = fileName.isNotEmpty ? fileName : photo.name;
+        _preview = bytes;
+      });
+    } catch (_) {
+      if (mounted) _showError('Could not open your photo. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+  }
+
+  void _clearPhoto() {
+    setState(() {
+      _photoName = null;
+      _preview = null;
+    });
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.errorRed),
+    );
+  }
 
   @override
   void dispose() {
@@ -32,11 +97,15 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
     setState(() => _isSubmitting = true);
 
     try {
-      await ref.read(authNotifierProvider.notifier).updateProfile(
-        fullName: _nameController.text.trim(),
-        email: _emailController.text.trim(),
-        city: '',
-      );
+      await ref
+          .read(authNotifierProvider.notifier)
+          .updateProfile(
+            fullName: _nameController.text.trim(),
+            email: _emailController.text.trim(),
+            city: '',
+            avatarBytes: _preview,
+            avatarName: _photoName,
+          );
 
       final authState = ref.read(authNotifierProvider);
       if (authState.hasError && mounted) {
@@ -57,128 +126,114 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 40.0),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    return OnboardingScaffold(
+      title: 'Complete Your Profile',
+      description:
+          'Add your name and email to finish setting up your account. Profile photo is optional.',
+      icon: Icons.person_add_alt_1_outlined,
+      child: Form(
+        key: _formKey,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OutlinedButton(
+                onPressed: _isSubmitting || _isPickingPhoto ? null : _pickPhoto,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  backgroundColor: AppColors.softBluePill,
+                  side: const BorderSide(color: AppColors.borderLight),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: Row(
                   children: [
-                    // Icon
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryBlue.withAlpha(20),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                    CircleAvatar(
+                      radius: 27,
+                      backgroundColor: Colors.white,
+                      foregroundImage: _preview == null
+                          ? null
+                          : MemoryImage(_preview!),
                       child: const Icon(
-                        Icons.person_pin_rounded,
-                        size: 40,
+                        Icons.add_a_photo_outlined,
                         color: AppColors.primaryBlue,
                       ),
-                    ).animate().fadeIn().scaleXY(begin: 0.8, end: 1, curve: Curves.elasticOut),
-                    const SizedBox(height: 28),
-
-                    // Title
-                    Text(
-                      'Complete Your Profile',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textDark,
-                          ),
-                    ).animate().fadeIn(delay: 100.ms).slideY(begin: 0.2, end: 0),
-                    const SizedBox(height: 12),
-
-                    // Subtitle
-                    Text(
-                      'Tell us a bit about yourself to get started on your climate action journey.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppColors.textMedium,
-                            height: 1.5,
-                          ),
-                    ).animate().fadeIn(delay: 200.ms),
-                    const SizedBox(height: 40),
-
-                    // Full Name
-                    TextFormField(
-                      controller: _nameController,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: 'Full Name',
-                        prefixIcon: const Icon(Icons.person_outline),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _preview == null
+                            ? 'Add profile photo (optional)'
+                            : 'Change profile photo',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your full name';
-                        }
-                        if (value.trim().length < 2) {
-                          return 'Name must be at least 2 characters';
-                        }
-                        return null;
-                      },
-                    ).animate().fadeIn(delay: 300.ms),
-                    const SizedBox(height: 20),
-
-                    // Email
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        labelText: 'Email Address',
-                        prefixIcon: const Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your email';
-                        }
-                        // Basic but robust email regex
-                        final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-                        if (!emailRegex.hasMatch(value.trim())) {
-                          return 'Please enter a valid email';
-                        }
-                        return null;
-                      },
-                    ).animate().fadeIn(delay: 400.ms),
-                    const SizedBox(height: 40),
-
-                    // Submit Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: _isSubmitting ? null : _submit,
-                        child: _isSubmitting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Continue'),
-                      ),
-                    ).animate().fadeIn(delay: 600.ms),
+                    ),
+                    if (_preview != null)
+                      IconButton(
+                        tooltip: 'Remove photo',
+                        onPressed: _isSubmitting || _isPickingPhoto
+                            ? null
+                            : _clearPhoto,
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      )
+                    else
+                      const Icon(Icons.chevron_right_rounded),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                decoration: const InputDecoration(
+                  labelText: 'Full Name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter your full name';
+                  }
+                  if (value.trim().length < 2) {
+                    return 'Name must be at least 2 characters';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'Email Address',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter your email';
+                  }
+                  if (!RegExp(
+                    r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                  ).hasMatch(value.trim())) {
+                    return 'Please enter a valid email';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 18),
+              OnboardingButton(
+                label: 'Continue',
+                onPressed: _isPickingPhoto ? null : _submit,
+                busy: _isSubmitting,
+              ),
+            ],
           ),
         ),
       ),

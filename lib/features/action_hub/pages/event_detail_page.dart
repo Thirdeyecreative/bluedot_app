@@ -65,7 +65,8 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: eventAsync.when(
-        data: (e) => RefreshIndicator(
+        skipLoadingOnRefresh: false,
+        data: (e) => RefreshIndicator.noSpinner(
           onRefresh: () async {
             await Future.wait([
               ref.refresh(eventDetailProvider(widget.eventId).future),
@@ -78,8 +79,6 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
               ref.read(volunteerStateProvider.notifier).seed(latest.isUserVolunteered);
             });
           },
-          color: AppColors.primaryBlue,
-          backgroundColor: AppColors.surfaceCard,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -172,6 +171,34 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
                         _DonationTile(eventId: widget.eventId).animate().fadeIn(delay: 200.ms),
 
                       // ── Scan QR (only when volunteered and NOT yet checked in) ──
+                      if (e.volunteerLocationRequired) ...[
+                        const SizedBox(height: 16),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Volunteer certificate', style: Theme.of(context).textTheme.titleMedium),
+                                const SizedBox(height: 6),
+                                const Text('Check in on site, volunteer for at least 30 minutes, tag a new tree inside the event area, then check out on site.'),
+                                if (e.isUserVolunteered && e.isUserCheckedIn && !e.isUserCheckedOut)
+                                  if (e.volunteerTreeVerified)
+                                    const Text('Event tree tag verified.')
+                                  else
+                                    TextButton.icon(
+                                      icon: const Icon(Icons.park_outlined),
+                                      label: const Text('Scan a tree for this drive'),
+                                      onPressed: () async {
+                                        await context.push('/scanner');
+                                        if (context.mounted) ref.invalidate(eventDetailProvider(widget.eventId));
+                                      },
+                                    ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                       if (isVolunteered && !e.isUserCheckedIn) ...[
                         const SizedBox(height: 16),
                         Builder(
@@ -246,10 +273,8 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
           ),
         ),
         loading: () => const SkeletonDetailPage(),
-        error: (e, _) => RefreshIndicator(
+        error: (e, _) => RefreshIndicator.noSpinner(
           onRefresh: () => ref.refresh(eventDetailProvider(widget.eventId).future),
-          color: AppColors.primaryBlue,
-          backgroundColor: AppColors.surfaceCard,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
@@ -318,7 +343,12 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
     try {
       await ref.read(checkOutProvider.notifier).checkOut(widget.eventId);
       if (!mounted) return;
-      final result = switch (ref.read(checkOutProvider)) {
+      final checkout = ref.read(checkOutProvider);
+      if (checkout case AsyncError(:final error)) {
+        AppFeedback.showError(context, error);
+        return;
+      }
+      final result = switch (checkout) {
         AsyncData(:final value) => value,
         _ => null,
       };
@@ -569,7 +599,7 @@ class _CheckInStatusCard extends StatelessWidget {
               children: [
                 const Text('Attendance Complete', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.sageGreen, fontSize: 14)),
                 Text(
-                  event.formattedDuration != null ? 'Duration: ${event.formattedDuration}' : 'Duration will appear on your certificate.',
+                  event.formattedDuration != null ? 'Duration: ${event.formattedDuration}' : event.volunteerLocationRequired ? 'Certificate requirements were not met.' : 'Duration will appear on your certificate.',
                   style: const TextStyle(color: AppColors.textMedium, fontSize: 12),
                 ),
               ],
@@ -817,7 +847,7 @@ class _DonationTileState extends State<_DonationTile> {
               const CheckoutPanField(),
               const SizedBox(height: 12),
               policy.when(
-                loading: () => const LinearProgressIndicator(),
+                loading: () => const AppSkeleton(child: Bone(height: 16, width: 165)),
                 error: (_, _) => TextButton(
                   onPressed: () => ref.invalidate(donationPolicyProvider),
                   child: const Text('Could not load donation amounts. Retry'),

@@ -78,6 +78,16 @@ class AuthRepository {
     return await fetchCurrentUser();
   }
 
+  Future<void> uploadInitialAvatar(List<int> bytes, String filename) async {
+    await _apiClient.multipartPost(
+      '${ApiConfig.userProfile}/avatar',
+      fields: {},
+      fileBytes: bytes,
+      filename: filename,
+      fileField: 'file',
+    );
+  }
+
   Future<AppUser> uploadAvatar(File file) async {
     await _apiClient.multipartPost(
       '${ApiConfig.userProfile}/avatar',
@@ -107,9 +117,20 @@ class AuthRepository {
     await _supabaseAuth.signOut();
   }
 
+  /// Deletes the user's profile on the backend, then signs out of Supabase.
+  ///
+  /// The Supabase sign-out is wrapped in a try-catch because the server-side
+  /// deletion is the critical operation. If the DELETE succeeds but sign-out
+  /// fails (e.g. a network blip), the caller still clears local storage and
+  /// in-memory state, preventing a zombie session.
   Future<void> deleteProfile() async {
     await _apiClient.delete(ApiConfig.userProfile, requireAuth: true);
-    await signOut(); // Clear local session after backend confirms deletion
+    try {
+      await signOut();
+    } catch (_) {
+      // Server-side deletion already succeeded — swallow sign-out errors.
+      // The caller (AuthNotifier.deleteAccount) handles local cleanup.
+    }
   }
 }
 

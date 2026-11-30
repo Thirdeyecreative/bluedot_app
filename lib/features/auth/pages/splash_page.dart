@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../home/widgets/home_loading_view.dart';
 import '../providers/auth_provider.dart';
 
 class SplashPage extends ConsumerStatefulWidget {
@@ -15,22 +16,30 @@ class SplashPage extends ConsumerStatefulWidget {
 
 class _SplashPageState extends ConsumerState<SplashPage> {
   bool _hasError = false;
+  bool _brandReady = false;
+  bool _logoFailed = false;
+  bool _showLoading = false;
+  static const _logo = AssetImage(AppAssets.bluedotSplashLogo);
 
   @override
   void initState() {
     super.initState();
-    _navigate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _navigate();
+    });
   }
 
   Future<void> _navigate() async {
-    setState(() => _hasError = false);
+    setState(() {
+      _hasError = false;
+      _showLoading = _brandReady;
+    });
     try {
-      // Run both the animation delay and the network fetch concurrently
-      final authFuture = ref.read(authStateProvider.future);
-      final delayFuture = Future.delayed(const Duration(milliseconds: 2200));
-
-      final results = await Future.wait([authFuture, delayFuture]);
-      final isLoggedIn = results[0] as bool;
+      final results = await Future.wait([
+        ref.read(authStateProvider.future),
+        _finishSplash(),
+      ]);
+      final isLoggedIn = results.first as bool;
 
       if (!mounted) return;
       context.go(isLoggedIn ? '/home' : '/login');
@@ -40,32 +49,56 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     }
   }
 
+  Future<void> _finishSplash() async {
+    if (!_brandReady) {
+      await precacheImage(
+        _logo,
+        context,
+        onError: (_, _) => _logoFailed = true,
+      );
+      if (!mounted) return;
+      setState(() => _brandReady = true);
+      await Future<void>.delayed(const Duration(milliseconds: 2200));
+      if (mounted) setState(() => _showLoading = true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_showLoading && !_hasError) return const HomeLoadingView();
+
     return Scaffold(
       backgroundColor: AppColors.primaryBlue,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              AppAssets.bluedotSplashLogo,
-              width: (MediaQuery.of(context).size.width * 0.62).clamp(200.0, 300.0),
-            )
-                .animate()
-                .fadeIn(duration: 600.ms)
-                .scaleXY(begin: 0.8, end: 1, duration: 700.ms, curve: Curves.elasticOut),
-            const SizedBox(height: 12),
-            Text(
-              'Climate Action, Gamified.',
-              style: TextStyle(
-                color: Colors.white.withAlpha(220),
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
+            if (_brandReady) ...[
+              if (_logoFailed)
+                const Icon(Icons.eco_rounded, color: Colors.white, size: 80)
+              else
+                Image(
+                  image: _logo,
+                  width: (MediaQuery.sizeOf(context).width * 0.62).clamp(
+                    200.0,
+                    300.0,
+                  ),
+                ),
+              const SizedBox(height: 12),
+              const Text(
+                'One blue',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            )
-                .animate()
-                .fadeIn(delay: 700.ms, duration: 600.ms),
+              const SizedBox(height: 4),
+              const Text(
+                'Climate Action, Gamified.',
+                style: TextStyle(color: Colors.white70, fontSize: 15),
+              ),
+            ],
             if (_hasError) ...[
               const SizedBox(height: 48),
               const Text(
@@ -79,11 +112,22 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                   ref.invalidate(authStateProvider);
                   _navigate();
                 },
-                icon: const Icon(Icons.refresh_rounded, color: AppColors.primaryBlue),
-                label: const Text('Retry Connection', style: TextStyle(color: AppColors.primaryBlue, fontWeight: FontWeight.bold)),
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  color: AppColors.primaryBlue,
+                ),
+                label: const Text(
+                  'Retry Connection',
+                  style: TextStyle(
+                    color: AppColors.primaryBlue,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
               ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.2, end: 0),
             ],

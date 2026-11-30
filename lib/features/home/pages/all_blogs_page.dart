@@ -49,7 +49,7 @@ class _AllBlogsPageState extends ConsumerState<AllBlogsPage> {
           onPressed: () => context.pop(),
         ),
         title: const Text(
-          'Stories & Updates',
+          'Blogs and stories',
           style: TextStyle(
             color: AppColors.textDark,
             fontWeight: FontWeight.w700,
@@ -58,12 +58,11 @@ class _AllBlogsPageState extends ConsumerState<AllBlogsPage> {
         ),
         centerTitle: true,
       ),
-      body: RefreshIndicator(
+      body: RefreshIndicator.noSpinner(
         onRefresh: () async {
           ref.invalidate(blogsListProvider(_query));
           await ref.read(blogsListProvider(_query).future);
         },
-        color: AppColors.primaryBlue,
         child: Column(
           children: [
             // Search Bar
@@ -107,6 +106,7 @@ class _AllBlogsPageState extends ConsumerState<AllBlogsPage> {
             // Blog List
             Expanded(
               child: blogsAsync.when(
+        skipLoadingOnRefresh: false,
                 data: (blogs) {
                   if (blogs.isEmpty) {
                     return Center(
@@ -145,7 +145,7 @@ class _AllBlogsPageState extends ConsumerState<AllBlogsPage> {
                 },
                 loading: () => const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: SkeletonCardList(count: 5, height: 110),
+                  child: SkeletonContentCards(count: 5),
                 ),
                 error: (e, _) => Center(
                   child: Column(

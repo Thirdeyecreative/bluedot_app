@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -48,6 +49,7 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
     final displayScientificName = species?.scientificName ?? pn?.scientificName;
     final displayCommonName = species?.localName ?? pn?.commonName;
     final co2 = species?.co2OffsetFactor;
+    final tagger = result.taggerProfileRef;
 
     // Taller surface: anchored at the bottom, extending up the screen —
     // 20px shy of the 0.85 mark, consistent across device heights.
@@ -119,7 +121,9 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
                           Text(
                             result.pointsAwarded > 0
                                 ? '+${result.pointsAwarded} Impact Points'
-                                : 'Already Scanned',
+                                : result.isInformationOnly
+                                    ? 'Species identified'
+                                    : 'Already Scanned',
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -225,13 +229,17 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
                   const SizedBox(height: 20),
 
                   // ── CO₂ impact card ────────────────────────────────────
-                  Co2Card(species: displayScientificName, co2: co2,
-                  pendingReview: species?.co2EstimateStatus == 'pending_review' ||
-                      (species?.isPendingReview ?? false),
-                )
-                      .animate()
-                      .fadeIn(delay: 300.ms)
-                      .slideY(begin: 0.06, end: 0),
+                  if (!result.isInformationOnly)
+                    Co2Card(
+                      species: displayScientificName,
+                      co2: co2,
+                      pendingReview:
+                          species?.co2EstimateStatus == 'pending_review' ||
+                          (species?.isPendingReview ?? false),
+                    )
+                        .animate()
+                        .fadeIn(delay: 300.ms)
+                        .slideY(begin: 0.06, end: 0),
 
                   const SizedBox(height: 24),
 
@@ -264,6 +272,18 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
                     ),
                   ),
 
+                  if (tagger != null) ...[
+                    const SizedBox(height: 12),
+                    Center(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.person_outline),
+                        label: const Text('View original tagger'),
+                        onPressed: () => context.push(
+                          '/impact/${Uri.encodeComponent(tagger)}',
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 28),
 
                   // ── CTA button ─────────────────────────────────────────
@@ -272,7 +292,7 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
                     height: 54,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        onSaved?.call();
+                        if (result.isNewTag) onSaved?.call();
                         Navigator.pop(context);
                       },
                       icon: Icon(
