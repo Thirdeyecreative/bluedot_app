@@ -1716,10 +1716,11 @@ class _HomeEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cardWidth = (MediaQuery.sizeOf(context).width * 0.74).clamp(240.0, 320.0);
     return GestureDetector(
       onTap: () => context.push('/action-hub/event/${event.id}'),
       child: Container(
-        width: 270,
+        width: cardWidth,
         margin: const EdgeInsets.only(right: 14),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -1966,10 +1967,11 @@ class _HomeCampaignCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = campaign.progressPercent;
+    final cardWidth = (MediaQuery.sizeOf(context).width * 0.74).clamp(240.0, 320.0);
     return GestureDetector(
       onTap: () => context.push('/action-hub/campaign/${campaign.id}'),
       child: Container(
-        width: 270,
+        width: cardWidth,
         margin: const EdgeInsets.only(right: 14),
         decoration: BoxDecoration(
           color: Colors.white,
