@@ -4,9 +4,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:html/parser.dart' as html;
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_html_view.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../models/blog_model.dart';
 import '../providers/home_provider.dart';
@@ -87,19 +87,18 @@ class _StoryPreview extends StatelessWidget {
 
   final BlogPost post;
 
-  String get _excerpt {
+  String? get _htmlContent {
     for (final source in [post.bodyText, post.excerpt]) {
-      if (source == null || source.trim().isEmpty) continue;
-      final fragment = html.parseFragment(source);
-      final text = fragment.text?.replaceAll(RegExp(r'\s+'), ' ').trim();
-      if (text != null && text.isNotEmpty) return text;
+      if (source != null && source.trim().isNotEmpty) {
+        return source;
+      }
     }
-    return '';
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final excerpt = _excerpt;
+    final htmlContent = _htmlContent;
     final imageUrl = post.thumbnailUrl;
     final theme = Theme.of(context);
 
@@ -120,23 +119,22 @@ class _StoryPreview extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     post.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: AppColors.textDark,
+                      height: 1.25,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Expanded(
-                    child: _StoryText(
-                      excerpt: excerpt,
+                    child: _StoryHtmlBody(
+                      htmlContent: htmlContent,
                       onReadMore: () {
                         final slug = post.slug.isEmpty ? post.id : post.slug;
                         context.push('/home/blog/${Uri.encodeComponent(slug)}');
@@ -153,58 +151,135 @@ class _StoryPreview extends StatelessWidget {
   }
 }
 
-class _StoryText extends StatelessWidget {
-  const _StoryText({required this.excerpt, required this.onReadMore});
+class _StoryHtmlBody extends StatefulWidget {
+  const _StoryHtmlBody({
+    required this.htmlContent,
+    required this.onReadMore,
+  });
 
-  final String excerpt;
+  final String? htmlContent;
   final VoidCallback onReadMore;
-  static const _buttonHeight = 48.0;
+
+  @override
+  State<_StoryHtmlBody> createState() => _StoryHtmlBodyState();
+}
+
+class _StoryHtmlBodyState extends State<_StoryHtmlBody> {
+  final ScrollController _scrollController = ScrollController();
+  bool _hasMore = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverflow());
+  }
+
+  @override
+  void didUpdateWidget(covariant _StoryHtmlBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.htmlContent != widget.htmlContent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverflow());
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _checkOverflow() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final overflows = _scrollController.position.maxScrollExtent > 2.0;
+    if (overflows != _hasMore) {
+      setState(() => _hasMore = overflows);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(color: AppColors.textMedium, height: 1.45);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: excerpt, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout(maxWidth: constraints.maxWidth);
-        final hasMore = painter.height > constraints.maxHeight;
-        final lines =
-            ((constraints.maxHeight - (hasMore ? _buttonHeight : 0)) /
-                    painter.preferredLineHeight)
-                .floor();
-        painter.dispose();
+    final baseStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: AppColors.textDark,
+          height: 1.5,
+        );
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: lines > 0
-                  ? Text(
-                      excerpt,
-                      maxLines: lines,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    )
-                  : const SizedBox.shrink(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _checkOverflow();
+              return false;
+            },
+            child: Stack(
+              children: [
+                ClipRect(
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: AppHtmlView(
+                      html: widget.htmlContent,
+                      baseTextStyle: baseStyle,
+                    ),
+                  ),
+                ),
+                if (_hasMore)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 32,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              AppColors.backgroundCream.withAlpha(0),
+                              AppColors.backgroundCream,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            if (hasMore)
-              SizedBox(
-                height: math.min(_buttonHeight, constraints.maxHeight),
-                child: TextButton.icon(
-                  onPressed: onReadMore,
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                  iconAlignment: IconAlignment.end,
-                  label: const Text('Read more'),
+          ),
+        ),
+        if (_hasMore)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: InkWell(
+              onTap: widget.onReadMore,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Text(
+                      '... Read More Article',
+                      style: TextStyle(
+                        color: AppColors.primaryBlue,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(width: 6),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 18,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ],
                 ),
               ),
-          ],
-        );
-      },
+            ),
+          ),
+      ],
     );
   }
 }

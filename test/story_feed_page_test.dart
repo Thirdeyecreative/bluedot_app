@@ -72,10 +72,7 @@ void main() {
     await drag.cancel();
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(pageTitle).dx, closeTo(initialX, 0.1));
-    final preview = tester.widget<Text>(find.text('First article excerpt.'));
-    expect(preview.maxLines, greaterThan(3));
-    expect(find.text('Read more').hitTestable(), findsNothing);
-    expect(preview.overflow, TextOverflow.ellipsis);
+    expect(find.text('... Read More Article').hitTestable(), findsNothing);
     expect(find.text('Second story').hitTestable(), findsNothing);
     await tester.fling(find.byType(PageView), const Offset(0, -420), 1000);
     await tester.pumpAndSettle();
@@ -94,7 +91,7 @@ void main() {
           .height,
       lessThanOrEqualTo(300),
     );
-    await tester.tap(find.text('Read more').hitTestable());
+    await tester.tap(find.text('... Read More Article').hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Article second'), findsOneWidget);
     await tester.dragFrom(const Offset(24, 220), const Offset(240, 0));
