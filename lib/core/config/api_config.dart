@@ -286,6 +286,7 @@ class ApiConfig {
 
   // Crowdsourced Site Suggestions
   static String get suggestions => '$_app/suggestions';
+  static String get communitySuggestions => '$_app/suggestions/community';
 
   // Events / Upcoming Drives
   static String get appEvents => '$_app/events';

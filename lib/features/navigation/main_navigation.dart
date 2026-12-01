@@ -7,7 +7,7 @@ import '../auth/providers/auth_provider.dart';
 import '../home/providers/home_provider.dart';
 import 'capsule_nav_bar.dart';
 
-/// Hosts the shell and the floating [CapsuleNavBar].
+/// Hosts the shell and the docked glassmorphic [CapsuleNavBar].
 class MainNavigationShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
   const MainNavigationShell({super.key, required this.navigationShell});
@@ -142,7 +142,7 @@ class _BlueDotNavBarState extends ConsumerState<_BlueDotNavBar> {
       onTap: widget.onTapNav,
       onCenterTap: () => context.push('/scanner'),
       backgroundColor: AppColors.primaryBlue,
-      activeCapsuleColor: const Color(0xFF26377B),
+      activeCapsuleColor: const Color(0xCC26377B),
       activeColor: Colors.white,
       inactiveColor: Colors.white.withOpacity(0.7),
       items: [

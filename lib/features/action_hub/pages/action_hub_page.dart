@@ -56,6 +56,12 @@ class _ActionHubPageState extends ConsumerState<ActionHubPage>
 
   @override
   Widget build(BuildContext context) {
+    final campaignsAsync = ref.watch(campaignsProvider);
+    final hasCampaigns = campaignsAsync.maybeWhen(
+      data: (list) => list.isNotEmpty,
+      orElse: () => false,
+    );
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -97,38 +103,42 @@ class _ActionHubPageState extends ConsumerState<ActionHubPage>
                 ),
               ),
               title: Text(
-                'Action Hub',
+                hasCampaigns ? 'Action Hub' : 'Events',
                 style: Theme.of(
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               actions: const [],
-              bottom: TabBar(
-                controller: _tab,
-                labelColor: AppColors.primaryBlue,
-                unselectedLabelColor: AppColors.slateBlue,
-                indicatorColor: AppColors.primaryBlue,
-                indicatorWeight: 3,
-                labelStyle: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontWeight: FontWeight.w400,
-                  fontSize: 14,
-                ),
-                tabs: const [
-                  Tab(text: 'Campaigns'),
-                  Tab(text: 'Events'),
-                ],
-              ),
+              bottom: hasCampaigns
+                  ? TabBar(
+                      controller: _tab,
+                      labelColor: AppColors.primaryBlue,
+                      unselectedLabelColor: AppColors.slateBlue,
+                      indicatorColor: AppColors.primaryBlue,
+                      indicatorWeight: 3,
+                      labelStyle: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                      unselectedLabelStyle: const TextStyle(
+                        fontWeight: FontWeight.w400,
+                        fontSize: 14,
+                      ),
+                      tabs: const [
+                        Tab(text: 'Campaigns'),
+                        Tab(text: 'Events'),
+                      ],
+                    )
+                  : null,
             ),
             const SliverToBoxAdapter(child: GeneralDonationButton()),
           ],
-          body: TabBarView(
-            controller: _tab,
-            children: [_CampaignsTab(), _DrivesTab()],
-          ),
+          body: hasCampaigns
+              ? TabBarView(
+                  controller: _tab,
+                  children: [_CampaignsTab(), _DrivesTab()],
+                )
+              : _DrivesTab(),
         ),
       ),
     );

@@ -9,7 +9,8 @@ final eventsProvider = FutureProvider<List<PlantationEvent>>((ref) {
   return ref.watch(actionRepositoryProvider).fetchEvents();
 });
 
-final eventDetailProvider = FutureProvider.family<PlantationEvent, String>((
+final eventDetailProvider =
+    FutureProvider.autoDispose.family<PlantationEvent, String>((
   ref,
   id,
 ) {

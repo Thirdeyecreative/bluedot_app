@@ -154,6 +154,7 @@ class ActionRepository {
     required String description,
     required double lat,
     required double lng,
+    String siteType = 'plantation',
     List<File> images = const [],
   }) async {
     final response = await _api.multipartPost(
@@ -162,10 +163,31 @@ class ActionRepository {
         'description': description,
         'lat': lat.toString(),
         'lng': lng.toString(),
+        'site_type': siteType,
       },
       files: images,
       fileField: 'images',
     );
     return (response as Map<String, dynamic>?) ?? <String, dynamic>{};
+  }
+
+  Future<List<Map<String, dynamic>>> fetchCommunitySuggestions({
+    double? lat,
+    double? lng,
+    double? radiusKm,
+    String? siteType,
+  }) async {
+    final query = <String, String>{
+      if (lat != null) 'lat': lat.toString(),
+      if (lng != null) 'lng': lng.toString(),
+      if (radiusKm != null) 'radius_km': radiusKm.toString(),
+      if (siteType != null && siteType.isNotEmpty) 'site_type': siteType,
+      'limit': '30',
+    };
+    final response = await _api.get(ApiConfig.communitySuggestions, query: query);
+    if (response is Map<String, dynamic> && response['items'] is List) {
+      return List<Map<String, dynamic>>.from(response['items']);
+    }
+    return [];
   }
 }

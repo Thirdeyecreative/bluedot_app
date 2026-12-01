@@ -1496,8 +1496,9 @@ class _DirectAccessSection extends StatelessWidget {
             icon: Icons.add_location_alt_rounded,
             iconColor: AppColors.forestGreen,
             iconBg: const Color(0xFFEAF3EB),
-            title: 'Suggest Site',
-            tag: 'Propose a location',
+            backgroundColor: const Color(0xFFF3ECD9),
+            title: 'Eco Spots',
+            tag: 'Suggest or visit',
             onTap: () => context.push('/action-hub/suggest-site'),
           ),
         ),
@@ -1567,6 +1568,7 @@ class _FeaturedActionCard extends StatelessWidget {
   final String title;
   final String tag;
   final bool filled;
+  final Color? backgroundColor;
   final VoidCallback onTap;
 
   const _FeaturedActionCard({
@@ -1576,13 +1578,14 @@ class _FeaturedActionCard extends StatelessWidget {
     required this.title,
     required this.tag,
     this.filled = false,
+    this.backgroundColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: filled ? AppColors.primaryBlue : Colors.white,
+      color: backgroundColor ?? (filled ? AppColors.primaryBlue : Colors.white),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: filled ? BorderSide.none : const BorderSide(color: AppColors.borderLight),

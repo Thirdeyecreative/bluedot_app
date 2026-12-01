@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -20,10 +22,10 @@ class CapsuleNavItem {
   });
 }
 
-/// A high-polish, floating capsule bottom navigation bar inspired by modern conservation UI.
+/// A high-polish, docked glassmorphic bottom navigation bar inspired by modern conservation UI.
 ///
 /// Features:
-/// - Floating rounded dock with soft ambient shadow and hairline border.
+/// - Full-width docked bar flush with the bottom edge (zero gap) and frosted `BackdropFilter` glass effect.
 /// - Active tab expands into a comfortable soft blue or tinted pill.
 /// - Inactive tabs display clean, minimalist icons with label below.
 /// - Optional center elevated action button (e.g. Green Lens camera scanner).
@@ -61,40 +63,48 @@ class CapsuleNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = backgroundColor.computeLuminance() < 0.4;
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(38),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withOpacity(0.18)
-                : AppColors.borderLight,
-            width: 1.2,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                backgroundColor.withOpacity(0.80),
+                backgroundColor.withOpacity(0.72),
+              ],
+            ),
+            border: Border(
+              top: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.22)
+                    : AppColors.borderLight,
+                width: 1.0,
+              ),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isDark
+                    ? const Color(0xFF162354).withOpacity(0.28)
+                    : Colors.black.withOpacity(0.06),
+                blurRadius: 16,
+                offset: const Offset(0, -4),
+              ),
+            ],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark
-                  ? const Color(0xFF162354).withOpacity(0.35)
-                  : Colors.black.withOpacity(0.06),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: _buildNavChildren(context),
+              ),
             ),
-            BoxShadow(
-              color: isDark
-                  ? Colors.black.withOpacity(0.15)
-                  : Colors.black.withOpacity(0.02),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: _buildNavChildren(context),
+          ),
         ),
       ),
     );

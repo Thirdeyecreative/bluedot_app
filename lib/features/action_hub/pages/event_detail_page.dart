@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/api_client.dart';
 import '../../../core/services/cashfree_payment_service.dart';
 import '../../../core/services/payment_state_sync.dart';
 import '../../../core/widgets/app_feedback.dart';
@@ -272,17 +273,124 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
             ],
           ),
         ),
-        loading: () => const SkeletonDetailPage(),
-        error: (e, _) => RefreshIndicator.noSpinner(
-          onRefresh: () => ref.refresh(eventDetailProvider(widget.eventId).future),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              const SizedBox(height: 100),
-              Center(child: Text('Error: $e')),
-            ],
-          ),
+        loading: () => Stack(
+          children: [
+            const SkeletonDetailPage(),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 16,
+              child: GestureDetector(
+                onTap: () => context.canPop() ? context.pop() : context.go('/action-hub'),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryYellow,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Colors.black.withAlpha(20), blurRadius: 8)],
+                  ),
+                  child: const Icon(Icons.arrow_back_rounded, color: AppColors.textDark, size: 20),
+                ),
+              ),
+            ),
+          ],
         ),
+        error: (e, _) {
+          final isNotFound = e is ApiException && (e.statusCode == 404 || e.statusCode == 410);
+          final message = isNotFound
+              ? 'This event may have been deleted or is no longer available.'
+              : (e is ApiException ? e.message : 'Something went wrong while loading this event.');
+          return SafeArea(
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 16, top: 8),
+                    child: GestureDetector(
+                      onTap: () => context.canPop() ? context.pop() : context.go('/action-hub'),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryYellow,
+                          shape: BoxShape.circle,
+                          boxShadow: [BoxShadow(color: Colors.black.withAlpha(20), blurRadius: 8)],
+                        ),
+                        child: const Icon(Icons.arrow_back_rounded, color: AppColors.textDark, size: 20),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryBlue.withAlpha(20),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              isNotFound ? Icons.event_busy_rounded : Icons.error_outline_rounded,
+                              size: 36,
+                              color: AppColors.primaryBlue,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            isNotFound ? 'Event Not Found' : 'Could Not Load Event',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            message,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textMedium,
+                              height: 1.45,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          if (!isNotFound) ...[
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () => ref.invalidate(eventDetailProvider(widget.eventId)),
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: const Text('Try Again'),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () => context.go('/action-hub'),
+                              icon: const Icon(Icons.event_rounded),
+                              label: const Text('Browse Events'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
 
       // ── Bottom action bar ──────────────────────────────────────────────────
