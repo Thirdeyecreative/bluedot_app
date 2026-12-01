@@ -108,7 +108,29 @@ class _ActionHubPageState extends ConsumerState<ActionHubPage>
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
-              actions: const [],
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(0, 36),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                      shape: const StadiumBorder(),
+                    ),
+                    icon: const Icon(Icons.volunteer_activism_outlined, size: 16),
+                    label: const Text('Contribute'),
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      useRootNavigator: true,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => const DonationSheet.general(),
+                    ),
+                  ),
+                ),
+              ],
               bottom: hasCampaigns
                   ? TabBar(
                       controller: _tab,
@@ -131,7 +153,6 @@ class _ActionHubPageState extends ConsumerState<ActionHubPage>
                     )
                   : null,
             ),
-            const SliverToBoxAdapter(child: GeneralDonationButton()),
           ],
           body: hasCampaigns
               ? TabBarView(
