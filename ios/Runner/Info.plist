@@ -57,6 +57,8 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>One blue uses your location to tag trees and verify attendance at volunteer drives.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>One blue uses the camera to photograph trees for identification and to scan event check-in QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>One blue lets you choose a photo for your profile.</string>
 	<key>NSMicrophoneUsageDescription</key>
