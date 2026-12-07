@@ -1,4 +1,4 @@
-package com.example.bluedot_app
+package ngo.bluedot.oneblue
 
 import io.flutter.embedding.android.FlutterActivity
 

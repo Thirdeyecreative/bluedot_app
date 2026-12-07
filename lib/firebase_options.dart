@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDK9ETAjmuFiBWtDAw_lljatVageTJjofo',
-    appId: '1:347274789461:android:f36faf616fc4ab13194adc',
+    appId: '1:347274789461:android:7a0585e2ac92dc27194adc',
     messagingSenderId: '347274789461',
     projectId: 'bluedot-app4',
     storageBucket: 'bluedot-app4.firebasestorage.app',
@@ -59,10 +59,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDtkyx9EXH7ll5-o9KItehjvJcuq1F3Xks',
-    appId: '1:347274789461:ios:25995dcec2839342194adc',
+    appId: '1:347274789461:ios:5476351d253cf1e8194adc',
     messagingSenderId: '347274789461',
     projectId: 'bluedot-app4',
     storageBucket: 'bluedot-app4.firebasestorage.app',
-    iosBundleId: 'com.example.bluedotApp',
+    iosBundleId: 'ngo.bluedot.oneblue',
   );
 }
