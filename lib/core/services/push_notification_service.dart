@@ -108,7 +108,7 @@ class PushNotificationService {
       _subs.clear();
 
       _subs.add(_adapter.onTokenRefresh.listen((token) async {
-        debugPrint('[PushNotificationService] onTokenRefresh emitted: $token');
+        debugPrint('[PushNotificationService] onTokenRefresh emitted');
         await syncTokenToBackend(token);
       }));
       _subs.add(_adapter.onForegroundMessage.listen(_foregroundEventsCtrl.add));
@@ -120,7 +120,7 @@ class PushNotificationService {
     try {
       await _adapter.initialize(requestPermission: requestPermission);
       final token = await _adapter.getToken();
-      debugPrint('[PushNotificationService] Retrieved FCM token: $token');
+      debugPrint('[PushNotificationService] Retrieved FCM token: ${token != null && token.isNotEmpty}');
       if (token != null && token.isNotEmpty) {
         await syncTokenToBackend(token);
       }

@@ -62,7 +62,7 @@ class FcmPushAdapter implements PushProviderAdapter {
     await _openedAppSub?.cancel();
 
     _tokenSub = _messaging.onTokenRefresh.listen((token) {
-      debugPrint('[FCM] onTokenRefresh emitted: $token');
+      debugPrint('[FCM] onTokenRefresh emitted');
       _currentToken = token;
       _tokenRefreshCtrl.add(token);
     });

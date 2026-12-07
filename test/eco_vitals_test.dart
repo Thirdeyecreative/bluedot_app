@@ -184,7 +184,7 @@ void main() {
             .first,
       );
       final scanner = cardBounds('Instant Flora Scanner');
-      final suggest = cardBounds('Suggest Site');
+      final suggest = cardBounds('Eco Spots');
       final scannerSurface = find
           .ancestor(
             of: find.text('Instant Flora Scanner'),
@@ -256,7 +256,7 @@ void main() {
       await tester.pumpAndSettle();
       for (final (label, path) in [
         ('Instant Flora Scanner', '/scanner'),
-        ('Suggest Site', '/action-hub/suggest-site'),
+        ('Eco Spots', '/action-hub/suggest-site'),
       ]) {
         final action = find.text(label).hitTestable();
         expect(action, findsOneWidget);

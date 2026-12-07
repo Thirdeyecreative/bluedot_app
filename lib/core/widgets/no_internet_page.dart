@@ -10,7 +10,6 @@ import '../services/connectivity_service.dart';
 import 'server_settings_modal.dart';
 
 import '../../features/auth/providers/auth_provider.dart';
-import '../../features/home/data/home_repository.dart';
 import '../../features/home/providers/home_provider.dart';
 
 class NoInternetPage extends ConsumerStatefulWidget {
@@ -272,6 +271,7 @@ class _NoInternetPageState extends ConsumerState<NoInternetPage> {
                     .fadeIn(duration: 400.ms, delay: 450.ms)
                     .slideY(begin: 0.1, end: 0),
 
+                if (ApiConfig.serverOverrideAllowed) ...[
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
@@ -303,6 +303,7 @@ class _NoInternetPageState extends ConsumerState<NoInternetPage> {
                     .animate()
                     .fadeIn(duration: 400.ms, delay: 500.ms)
                     .slideY(begin: 0.1, end: 0),
+                ],
 
                 // Optional Back button if routed as a subpage
                 if (!widget.isOverlay && context.canPop()) ...[

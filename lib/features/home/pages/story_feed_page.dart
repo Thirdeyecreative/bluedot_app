@@ -260,12 +260,17 @@ class _StoryHtmlBodyState extends State<_StoryHtmlBody> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: const [
-                    Text(
-                      '... Read More Article',
-                      style: TextStyle(
-                        color: AppColors.primaryBlue,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                    // Flexible so large accessibility text sizes cannot overflow.
+                    Flexible(
+                      child: Text(
+                        '... Read More Article',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.primaryBlue,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                     SizedBox(width: 6),

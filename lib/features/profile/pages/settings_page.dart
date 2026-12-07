@@ -343,20 +343,23 @@ class SettingsPage extends ConsumerWidget {
 
           // ── Legal ─────────────────────────────────────────────────────
           // ── Server & Environment ──────────────────────────────────────
-          _SectionHeader('Server & Backend'),
-          _SettingsTile(
-            icon: Icons.dns_outlined,
-            label: 'Backend Server',
-            subtitle: ApiConfig.baseUrl,
-            iconColor: AppColors.primaryBlue,
-            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textLight),
-            onTap: () async {
-              await ServerSettingsModal.show(context);
-              if (context.mounted) {
-                (context as Element).markNeedsBuild();
-              }
-            },
-          ),
+          // Developer tool: hidden in release builds (see ApiConfig.serverOverrideAllowed).
+          if (ApiConfig.serverOverrideAllowed) ...[
+            _SectionHeader('Server & Backend'),
+            _SettingsTile(
+              icon: Icons.dns_outlined,
+              label: 'Backend Server',
+              subtitle: ApiConfig.baseUrl,
+              iconColor: AppColors.primaryBlue,
+              trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textLight),
+              onTap: () async {
+                await ServerSettingsModal.show(context);
+                if (context.mounted) {
+                  (context as Element).markNeedsBuild();
+                }
+              },
+            ),
+          ],
 
           // ── Danger zone ───────────────────────────────────────────────
           _SectionHeader('Danger Zone'),

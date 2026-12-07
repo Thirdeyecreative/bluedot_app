@@ -91,9 +91,10 @@ class ScannerRepository {
       queryParams['user_id'] = userId;
     }
 
+    // The session (when signed in) lets the API mark the caller's own trees;
+    // the map stays public and never reveals who tagged other trees.
     final json = await _api.get(
       ApiConfig.mapData,
-      requireAuth: false,
       query: queryParams.isNotEmpty ? queryParams : null,
     );
 

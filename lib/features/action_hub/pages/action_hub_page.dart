@@ -13,7 +13,6 @@ import '../../../core/widgets/skeletons.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../home/models/campaign_model.dart';
 import '../../home/providers/home_provider.dart';
-import '../../profile/pages/settings_page.dart';
 import '../data/action_repository.dart';
 import '../models/event_model.dart';
 import '../providers/action_provider.dart';

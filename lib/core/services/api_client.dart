@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import '../config/api_config.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -27,6 +28,22 @@ class ApiClient {
 
   static const Duration _timeout = Duration(seconds: 30);
 
+  /// The refresh currently in flight, shared by every request that needs it.
+  /// Supabase rotates refresh tokens, so two parallel refreshes can invalidate
+  /// each other and sign the user out.
+  static Future<Session?>? _pendingRefresh;
+
+  static Future<Session?> _refreshSessionOnce() {
+    return _pendingRefresh ??= Supabase.instance.client.auth
+        .refreshSession()
+        .then<Session?>((res) => res.session)
+        .catchError((Object e) {
+          debugPrint('Failed to refresh session: $e');
+          return Supabase.instance.client.auth.currentSession;
+        })
+        .whenComplete(() => _pendingRefresh = null);
+  }
+
   Future<Map<String, String>> _headers({bool requireAuth = true}) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
@@ -38,12 +55,7 @@ class ApiClient {
         final expiresAt = session.expiresAt;
         // If expired or expiring within 60 seconds, refresh synchronously
         if (expiresAt != null && (DateTime.now().millisecondsSinceEpoch ~/ 1000) > (expiresAt - 60)) {
-          try {
-            final res = await Supabase.instance.client.auth.refreshSession();
-            session = res.session;
-          } catch (e) {
-            print('Failed to refresh session: $e');
-          }
+          session = await _refreshSessionOnce();
         }
         if (session != null) {
           headers['Authorization'] = 'Bearer ${session.accessToken}';

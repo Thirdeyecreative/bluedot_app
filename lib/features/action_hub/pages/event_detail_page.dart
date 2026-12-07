@@ -1,5 +1,4 @@
 import '../widgets/checkout_pan_field.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,8 +14,6 @@ import '../data/action_repository.dart';
 import '../models/event_model.dart';
 import '../providers/action_provider.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../home/providers/home_provider.dart';
-import '../../profile/pages/settings_page.dart';
 
 class EventDetailPage extends ConsumerStatefulWidget {
   final String eventId;
@@ -61,7 +58,6 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
 
     final isRsvped = switch (rsvpState) { AsyncData(:final value) => value, _ => false };
     final isVolunteered = switch (volunteerState) { AsyncData(:final value) => value, _ => false };
-    final isRegistered = isRsvped || isVolunteered;
 
     return Scaffold(
       backgroundColor: Colors.white,

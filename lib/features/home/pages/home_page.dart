@@ -12,6 +12,7 @@ import '../../../core/widgets/skeletons.dart';
 import '../widgets/home_loading_view.dart';
 import '../widgets/stories_swipe_home.dart';
 import 'story_feed_page.dart';
+import '../../../core/config/api_config.dart';
 import '../../../core/widgets/server_settings_modal.dart';
 import '../../action_hub/models/event_model.dart';
 import '../../action_hub/pages/action_hub_page.dart' show GeneralDonationButton;
@@ -219,7 +220,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onLongPress: () => ServerSettingsModal.show(context),
+                      onLongPress: ApiConfig.serverOverrideAllowed
+                          ? () => ServerSettingsModal.show(context)
+                          : null,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

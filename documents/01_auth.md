@@ -1,8 +1,8 @@
 # 01 — Auth, OTP & Splash Flow — Current State
 
 **Status:** 100% Complete & Fully Integrated  
-**Last Updated:** 2026-11-04  
-**Integrations:** Native Supabase Auth + Passiton MSG91 DLT SMS + FastAPI Profile Backend  
+**Last Updated:** 2026-12-07  
+**Integrations:** Native Supabase Auth + signed Send SMS hook on the BlueDot API (Indi.biz, DLT sender `ONEBLU`) + FastAPI Profile Backend  
 
 ---
 
@@ -26,12 +26,12 @@
   context.push(Uri(path: '/otp', queryParameters: {'phone': phone}).toString());
   ```
 
-### 3. OTP SMS Delivery (Passiton DLT Template via MSG91)
-- Supabase Auth triggers the registered Send SMS Hook (`supabase/functions/send-sms-hook/index.ts`).
-- Hook dispatches OTP via MSG91 (`https://api.msg91.com/api/sendhttp.php`) using the registered Passiton DLT template:
-  `" {OTP} is your verification code PASSITON. Please do not share it with anyone. INDIBIZ"`
-- Parameters: Sender ID: `PASSIT`, Route: `4` (Transactional), with approved `DLT_TE_ID`.
-- **Reviewer / Demo Bypass:** Test phone number `+919999999999` with OTP `558712` is hardcoded to succeed instantly without SMS dispatch for Apple/Google App Store reviewers and offline testing.
+### 3. OTP SMS Delivery (ONEBLU DLT template via Indi.biz)
+- Supabase Auth calls the Send SMS hook registered in the Supabase Dashboard: `POST /api/v1/app/auth/supabase-sms-hook` on the BlueDot API.
+- The API verifies Supabase's webhook signature, accepts only a numeric OTP, and sends it through Indi.biz with the ONEBLU DLT template:
+  `{OTP} is your OTP for verifying your account on https://bluedot.ngo Valid for 10 minutes. Do not share this OTP with anyone. - ONE BLU FOUNDATION`
+- **Reviewer / Demo Bypass:** For `+919999999999` the hook skips the SMS gateway. Supabase accepts the fixed test OTP configured under its Test Phone Numbers.
+- Full setup: [`bluedot_apis/Documentation/OTP_Implementation_Guide.md`](../../bluedot_apis/Documentation/OTP_Implementation_Guide.md).
 
 ### 4. OTP Screen (`/otp`)
 - File: `lib/features/auth/pages/otp_page.dart`
@@ -72,10 +72,12 @@ Configured in `lib/core/config/api_config.dart` (`ApiConfig.userProfile`):
 
 ### Backend Implementation Reference
 - `bluedot_apis/app/api/v1/app/profile.py`:
-  - Uses `get_current_user` dependency from `app.api.dependencies` to decode Supabase JWT and retrieve `AppUser`.
+  - Uses `get_current_user` dependency from `app.api.dependencies` to verify the Supabase JWT and find the `AppUser` by the verified phone number (merging offline donors). Sessions without a phone number are rejected.
   - When a user logs in for the first time, auto-creates an `AppUser` row with `full_name=""` and defaults points to 0.
 - `bluedot_apis/app/services/sms_service.py`:
-  - `send_otp_via_sms91()` provides an asynchronous MSG91 client with Passiton DLT template parameters.
+  - `send_otp_via_sms91()` sends the ONEBLU DLT template through Indi.biz.
+- `lib/core/services/api_client.dart`:
+  - Refreshes a session that expires within 60 seconds before a request. Concurrent requests share one refresh, because Supabase rotates refresh tokens.
 
 ---
 

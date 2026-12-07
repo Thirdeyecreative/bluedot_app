@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:bluedot_app/core/widgets/skeletons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bluedot_app/features/home/models/campaign_model.dart';
+import 'package:bluedot_app/features/action_hub/models/event_model.dart';
 import 'package:bluedot_app/features/action_hub/pages/action_hub_page.dart';
+import 'package:bluedot_app/features/action_hub/providers/action_provider.dart';
 import 'package:bluedot_app/features/home/providers/home_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,21 +17,29 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(393, 680));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final campaigns = Completer<List<Campaign>>();
+    final events = Completer<List<PlantationEvent>>();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [campaignsProvider.overrideWith((_) => campaigns.future)],
+        overrides: [
+          campaignsProvider.overrideWith((_) => campaigns.future),
+          eventsProvider.overrideWith((_) => events.future),
+        ],
         child: const MaterialApp(home: ActionHubPage(initialTab: 0)),
       ),
     );
     await tester.pump();
 
+    // The Campaigns tab only appears once campaigns exist, so while both
+    // lists load the page shows the Events tab with its skeleton.
     expect(find.byType(SkeletonContentCards), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     campaigns.complete([]);
+    events.complete([]);
     await tester.pumpAndSettle();
     expect(find.byType(SkeletonContentCards), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   group('Campaign Model & Action Hub Card Tests', () {

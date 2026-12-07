@@ -38,6 +38,7 @@ On the backend (`bluedot_apis/app/api/v1/app/tags.py: get_tags_map`):
 - Queries `TaggedTree` records overlapping the bounding box using PostGIS spatial indexing (`&&` operator).
 - Eager-loads species information (`selectinload(TaggedTree.species)`).
 - **Public/Community Scope:** No `user_id` filter is applied; the map displays all trees tagged by any user across the community.
+- **Limits & privacy:** The bounding box is required and may span at most 2° per side; the newest 2,000 pins are returned. The app sends its session when signed in, and only the caller's own pins carry `user_id` (plus `is_mine: true`), which drives the "my trees" highlight. Other taggers' ids are never returned.
 
 ### 2. Client-Side Pending Review Filter
 In `scanner_provider.dart`:

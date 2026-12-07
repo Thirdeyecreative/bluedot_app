@@ -12,7 +12,7 @@ Every feature in the application has been verified against the live source code 
 
 | File | Feature | Live Backend Integration Status |
 |---|---|---|
-| [01_auth.md](01_auth.md) | **Auth, OTP & Splash** | **100% Real Backend.** Supabase Auth OTP + Passiton MSG91 DLT transactional SMS hook + FastAPI `GET/PUT /api/v1/app/profile` profile management. Reviewer bypass test suite (`+919999999999` / `558712`). |
+| [01_auth.md](01_auth.md) | **Auth, OTP & Splash** | **100% Real Backend.** Supabase Auth OTP + signed API SMS hook (Indi.biz, ONEBLU DLT) + FastAPI `GET/PUT /api/v1/app/profile` profile management. Reviewer test number `+919999999999` (OTP configured in Supabase). |
 | [02_home.md](02_home.md) | **Home Feed & Dashboard** | **100% Real Backend.** Aggregated `GET /api/v1/app/home-feed` endpoint powering banners, upcoming drives, active campaigns, and published blogs. Dedicated `/home/blogs` list and `/home/blog/:slug` readers. |
 | [03_scanner_green_lens.md](03_scanner_green_lens.md) | **Green Lens AI Scanner** | **100% Real Backend.** Multi-photo in-app camera, `POST /api/v1/app/tags/scan` with Vertex AI / PlantNet, 5-meter PostGIS proximity deduplication (+50 new tag / +15 verified match), auto-publish for confidence $\ge 70\%$, and `GET /api/v1/app/tags/history`. |
 | [04_eco_garden_map.md](04_eco_garden_map.md) | **Eco Garden Map** | **100% Real Backend.** Bounding-box PostGIS query (`GET /api/v1/app/tags/map`) displaying community-wide trees, dynamic live GPS "Blue Dot", Bangalore center fallback, manual refresh with skeleton loader, and live personal vs. community stats. |

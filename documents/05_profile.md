@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-The Profile module manages user identity, gamification levels, impact statistics, volunteer certifications, achievements (badges), personal scan history, and account settings (including PAN management, 80G Tax Vault, and runtime server configurations).
+The Profile module manages user identity, gamification levels, impact statistics, volunteer certifications, achievements (badges), personal scan history, and account settings (including PAN management, 80G Tax Vault, and — in debug/profile builds only — runtime server configuration).
 
 ### Source Files (`lib/features/profile/`)
 - `pages/profile_page.dart` — Main profile dashboard: Avatar, user level, XP progress bar, impact statistics row, quick action cards, badges showcase, and recent scans.

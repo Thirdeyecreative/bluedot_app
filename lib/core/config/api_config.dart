@@ -42,6 +42,11 @@ class ApiConfig {
   static String? _runtimeBaseUrl;
   static AppEnv? _runtimeEnv;
 
+  /// Runtime server switching is a developer tool. Release builds always talk
+  /// to the backend chosen at build time, so nobody can be talked into sending
+  /// their session to another server.
+  static bool get serverOverrideAllowed => !kReleaseMode;
+
   /// Initializes runtime overrides stored in SharedPreferences.
   /// Must be called during app bootstrap (e.g. in main.dart).
   static Future<void> init() async {
@@ -53,6 +58,12 @@ class ApiConfig {
         await prefs.remove(_prefCustomBaseUrlKey);
         await prefs.remove(_prefEnvKey);
         await prefs.setBool(migratedKey, true);
+      }
+      if (!serverOverrideAllowed) {
+        // Drop overrides saved by older release builds.
+        await prefs.remove(_prefCustomBaseUrlKey);
+        await prefs.remove(_prefEnvKey);
+        return;
       }
       _runtimeBaseUrl = prefs.getString(_prefCustomBaseUrlKey);
       final savedEnv = prefs.getString(_prefEnvKey);
@@ -71,6 +82,7 @@ class ApiConfig {
 
   /// Sets or clears a custom runtime base URL (persisted across app restarts).
   static Future<void> setRuntimeBaseUrl(String? url) async {
+    if (!serverOverrideAllowed) return;
     _runtimeBaseUrl = (url != null && url.trim().isNotEmpty)
         ? url.trim()
         : null;
@@ -88,6 +100,7 @@ class ApiConfig {
 
   /// Sets or clears a runtime environment override (persisted across app restarts).
   static Future<void> setRuntimeEnv(AppEnv? newEnv) async {
+    if (!serverOverrideAllowed) return;
     _runtimeEnv = newEnv;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -102,7 +115,7 @@ class ApiConfig {
   }
 
   static AppEnv get env {
-    if (_runtimeEnv != null) return _runtimeEnv!;
+    if (serverOverrideAllowed && _runtimeEnv != null) return _runtimeEnv!;
     return switch (_envName) {
       'local' => AppEnv.local,
       'staging' => AppEnv.staging,
@@ -163,7 +176,7 @@ class ApiConfig {
     // from an older build must not redirect development traffic away from the
     // API selected by ENV/API_HOST.
     if (!kReleaseMode && _envName == 'local') return _localUrl;
-    if (_runtimeBaseUrl != null && _runtimeBaseUrl!.isNotEmpty) {
+    if (serverOverrideAllowed && _runtimeBaseUrl != null && _runtimeBaseUrl!.isNotEmpty) {
       return _runtimeBaseUrl!;
     }
     return switch (env) {
