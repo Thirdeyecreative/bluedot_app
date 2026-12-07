@@ -7,6 +7,7 @@ import '../../../core/config/api_config.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/widgets/skeletons.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 final _impactProfileProvider = FutureProvider.autoDispose
     .family<Map<String, dynamic>, String>((ref, reference) async {
@@ -240,7 +241,7 @@ class _ImpactHero extends StatelessWidget {
                           radius: 28,
                           backgroundColor: AppColors.softBluePill,
                           foregroundImage: avatar != null && avatar!.isNotEmpty
-                              ? CachedNetworkImageProvider(avatar!)
+                              ? ResizeImage(CachedNetworkImageProvider(avatar!), width: coverCacheWidth(context, 56, 56))
                               : null,
                           onForegroundImageError:
                               avatar != null && avatar!.isNotEmpty

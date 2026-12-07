@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:video_player/video_player.dart';
 import '../constants/app_colors.dart';
+import '../utils/image_cache_size.dart';
 
 /// Returns true if the URL points to a video file (mp4 or webm).
 bool _isVideoUrl(String url) {
@@ -178,6 +178,7 @@ class _ImageSlide extends StatelessWidget {
   Widget build(BuildContext context) => CachedNetworkImage(
         imageUrl: url,
         fit: BoxFit.cover,
+        memCacheWidth: coverCacheWidth(context, double.infinity),
         width: double.infinity,
         height: double.infinity,
         placeholder: (_, _) => Container(color: AppColors.borderLight),
@@ -211,12 +212,10 @@ class _VideoSlide extends StatefulWidget {
 }
 
 class _VideoSlideState extends State<_VideoSlide> {
-  Player? _player;
-  VideoController? _videoController;
+  VideoPlayerController? _controller;
   bool _hasError = false;
   bool _hasFinished = false;
   int _initId = 0;
-  StreamSubscription? _completedSub;
 
   @override
   void initState() {
@@ -241,65 +240,74 @@ class _VideoSlideState extends State<_VideoSlide> {
   }
 
   Future<void> _initVideo() async {
-    if (!widget.allowVideoInitialization || _player != null) return;
+    if (!widget.allowVideoInitialization || _controller != null) return;
     _hasError = false;
     _hasFinished = false;
-    
     final myInitId = ++_initId;
 
+    final controller = VideoPlayerController.networkUrl(
+      Uri.parse(widget.url),
+      // Never interrupt the user's music for a muted inline video.
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
+    _controller = controller;
     try {
-      final player = Player();
-      final controller = VideoController(player);
-
-      if (!mounted || _initId != myInitId || !widget.isVisible) {
-        player.dispose();
+      await controller.initialize();
+      if (!mounted || _initId != myInitId) {
+        controller.dispose();
         return;
       }
-      
-      _player = player;
-      _videoController = controller;
-
-      // Start muted for respectful UX
-      await player.setVolume(0.0);
-      
-      // If we have a callback to switch slides, don't loop. Otherwise, loop.
-      await player.setPlaylistMode(widget.onVideoFinished == null ? PlaylistMode.single : PlaylistMode.none);
-
-      // Listen for video end
-      _completedSub = player.stream.completed.listen((completed) {
-        if (completed && widget.onVideoFinished != null && !_hasFinished) {
-          _hasFinished = true;
-          widget.onVideoFinished!();
-        }
-      });
-
-      // Handle errors
-      player.stream.error.listen((error) {
-        debugPrint('MediaCarousel media_kit error: $error');
-        if (mounted) {
-          setState(() {
-            _hasError = true;
-          });
-        }
-      });
-
-      await player.open(Media(widget.url), play: widget.autoPlay);
-      
+      // Start muted for respectful UX. Loop unless a callback advances slides.
+      await controller.setVolume(0);
+      await controller.setLooping(widget.onVideoFinished == null);
+      controller.addListener(_onTick);
+      if (widget.autoPlay) await controller.play();
       if (mounted) setState(() {});
     } catch (e) {
-      debugPrint('MediaCarousel: media_kit Video init failed for ${widget.url}: $e');
+      debugPrint('MediaCarousel: video init failed for ${widget.url}: $e');
+      if (_initId == myInitId) {
+        _disposeVideo();
+        if (mounted) setState(() => _hasError = true);
+      }
+    }
+  }
+
+  void _onTick() {
+    final c = _controller;
+    if (c == null || !mounted) return;
+    final value = c.value;
+    if (value.hasError) {
+      debugPrint('MediaCarousel: video error: ${value.errorDescription}');
       _disposeVideo();
-      if (mounted) setState(() { _hasError = true; });
+      setState(() => _hasError = true);
+      return;
+    }
+    if (value.isCompleted && widget.onVideoFinished != null && !_hasFinished) {
+      _hasFinished = true;
+      widget.onVideoFinished!();
     }
   }
 
   void _disposeVideo() {
-    _initId++; // Invalidate any pending initializations
-    _completedSub?.cancel();
-    _completedSub = null;
-    _player?.dispose();
-    _player = null;
-    _videoController = null;
+    _initId++; // Invalidate any pending initialization.
+    final c = _controller;
+    _controller = null;
+    c?.removeListener(_onTick);
+    c?.dispose();
+  }
+
+  void _togglePlay() {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    c.value.isPlaying ? c.pause() : c.play();
+    setState(() {});
+  }
+
+  void _toggleMute() {
+    final c = _controller;
+    if (c == null) return;
+    c.setVolume(c.value.volume > 0 ? 0 : 1);
+    setState(() {});
   }
 
   @override
@@ -329,28 +337,65 @@ class _VideoSlideState extends State<_VideoSlide> {
       );
     }
 
-    if (_videoController == null) {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) {
       return Container(
         color: const Color(0xFF1A1A2E),
         child: const Center(
           child: SizedBox(
             width: 28,
             height: 28,
-            child: CircularProgressIndicator(
-              color: Colors.white54,
-              strokeWidth: 2.5,
-            ),
+            child: CircularProgressIndicator(color: Colors.white54, strokeWidth: 2.5),
           ),
         ),
       );
     }
 
-    return Container(
-      color: Colors.black,
-      child: Video(
-        controller: _videoController!,
-        controls: MaterialVideoControls,
-        fill: Colors.transparent,
+    final paused = !c.value.isPlaying;
+    final muted = c.value.volume == 0;
+    return GestureDetector(
+      onTap: _togglePlay,
+      child: Container(
+        color: Colors.black,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)),
+            ),
+            if (paused)
+              const Center(
+                child: Icon(Icons.play_circle_fill_rounded, color: Colors.white70, size: 56),
+              ),
+            Positioned(
+              right: 8,
+              bottom: 12,
+              child: IconButton(
+                onPressed: _toggleMute,
+                tooltip: muted ? 'Unmute' : 'Mute',
+                icon: Icon(
+                  muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                  color: Colors.white,
+                ),
+                style: IconButton.styleFrom(backgroundColor: Colors.black38),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: VideoProgressIndicator(
+                c,
+                allowScrubbing: true,
+                colors: const VideoProgressColors(
+                  playedColor: AppColors.primaryYellow,
+                  bufferedColor: Colors.white24,
+                  backgroundColor: Colors.white10,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

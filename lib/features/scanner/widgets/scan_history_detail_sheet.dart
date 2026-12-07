@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../models/scan_result_model.dart';
 import 'scan_shared_widgets.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 /// Read-only detail view for a past scan, opened from the Profile page's
 /// Recent Scans list. Shows the same identity/CO2 info as the live scan
@@ -56,6 +57,7 @@ class ScanHistoryDetailSheet extends StatelessWidget {
                       height: 180,
                       width: 220,
                       fit: BoxFit.cover,
+                      memCacheWidth: coverCacheWidth(context, 220, 180),
                       placeholder: (_, _) => const AppSkeleton(child: Bone(height: 180, width: 220)),
                       errorWidget: (_, _, _) => const PlantPlaceholder(),
                     ),

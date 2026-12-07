@@ -28,6 +28,11 @@ class ApiClient {
 
   static const Duration _timeout = Duration(seconds: 30);
 
+  /// One client for the app's lifetime keeps HTTPS connections alive, so
+  /// requests after the first skip the TCP + TLS handshake (often 100–400 ms
+  /// on mobile networks). Top-level `http.get` etc. open a new one each call.
+  static final http.Client _http = http.Client();
+
   /// The refresh currently in flight, shared by every request that needs it.
   /// Supabase rotates refresh tokens, so two parallel refreshes can invalidate
   /// each other and sign the user out.
@@ -100,7 +105,7 @@ class ApiClient {
     if (query != null) uri = uri.replace(queryParameters: query);
     final res = await _guard(
       () async =>
-          http.get(uri, headers: await _headers(requireAuth: requireAuth)),
+          _http.get(uri, headers: await _headers(requireAuth: requireAuth)),
     );
     return _handle(res);
   }
@@ -110,7 +115,7 @@ class ApiClient {
     dynamic body,
     bool requireAuth = true,
   }) async {
-    final res = await _guard(() async => http.post(
+    final res = await _guard(() async => _http.post(
           Uri.parse(url),
           headers: await _headers(requireAuth: requireAuth),
           body: body != null ? jsonEncode(body) : null,
@@ -124,7 +129,7 @@ class ApiClient {
     dynamic data,
     bool requireAuth = true,
   }) async {
-    final res = await _guard(() async => http.put(
+    final res = await _guard(() async => _http.put(
           Uri.parse(url),
           headers: await _headers(requireAuth: requireAuth),
           body: data != null ? jsonEncode(data) : null,
@@ -140,7 +145,7 @@ class ApiClient {
     bool requireAuth = true,
   }) async {
     final payload = body ?? data;
-    final res = await _guard(() async => http.patch(
+    final res = await _guard(() async => _http.patch(
           Uri.parse(url),
           headers: await _headers(requireAuth: requireAuth),
           body: payload != null ? jsonEncode(payload) : null,
@@ -150,7 +155,7 @@ class ApiClient {
   }
 
   Future<dynamic> delete(String url, {bool requireAuth = true}) async {
-    final res = await _guard(() async => http.delete(
+    final res = await _guard(() async => _http.delete(
           Uri.parse(url),
           headers: await _headers(requireAuth: requireAuth),
       ),
@@ -193,7 +198,7 @@ class ApiClient {
           contentType: _imageMediaType(filename),
         ));
       }
-      final streamed = await request.send();
+      final streamed = await _http.send(request);
       return http.Response.fromStream(streamed);
     }, timeout: timeout);
     return _handle(res);

@@ -44,3 +44,17 @@ The mobile client maintains a comprehensive documentation suite inside the **[`d
 A normal `flutter run` connects to the production Cloud Run server. To use a local backend explicitly, run `flutter run --dart-define=ENV=local`. Android local builds use `127.0.0.1:8000`. With an Android phone connected over USB, run `adb reverse tcp:8000 tcp:8000` before launching Flutter. For the Android emulator without USB forwarding, pass `--dart-define=API_HOST=10.0.2.2`.
 
 Local iOS builds use the API server's current Wi-Fi address (`192.168.1.11:8000`). To use another Wi-Fi address on either platform, pass `--dart-define=API_HOST=<your-machine-ip>`. Select a backend at build time with `--dart-define=ENV=local|staging|production`.
+
+## 📦 Release builds
+
+- **Play Store:** upload an App Bundle. Google Play then delivers only the code for each phone's CPU, so downloads are about a third of a universal APK.
+  ```bash
+  flutter build appbundle --release
+  ```
+- **Direct APK sharing (testers):** build one APK per CPU type and send the `arm64-v8a` one (almost every phone since 2017).
+  ```bash
+  flutter build apk --release --split-per-abi
+  ```
+  Avoid the plain `flutter build apk`: it packs all three CPU types into one file, roughly 3x the size.
+
+Size notes: QR check-in uses ML Kit from Google Play services (`dev.steenbakker.mobile_scanner.useUnbundled` in `android/gradle.properties`), video uses the platform player (`video_player`), and launcher-icon sources live in `tool/launcher_icon/` so they are not bundled. Keep bundled images at the size they are displayed (about 3x their on-screen size in points).

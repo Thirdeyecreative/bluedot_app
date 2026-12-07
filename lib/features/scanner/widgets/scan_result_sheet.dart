@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../models/scan_result_model.dart';
 import 'scan_shared_widgets.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 class ScanResultSheet extends StatefulWidget {
   final ScanResult result;
@@ -150,6 +151,7 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
                           height: 180,
                           width: 220,
                           fit: BoxFit.cover,
+                          memCacheWidth: coverCacheWidth(context, 220, 180),
                           placeholder: (_, _) => const AppSkeleton(
                             child: Bone(height: 180, width: 220),
                           ),

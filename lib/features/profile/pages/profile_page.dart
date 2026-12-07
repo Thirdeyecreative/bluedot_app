@@ -18,6 +18,7 @@ import '../../scanner/providers/scanner_provider.dart';
 import '../../scanner/widgets/scan_history_detail_sheet.dart';
 import '../models/badge_model.dart';
 import '../providers/profile_provider.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -179,11 +180,15 @@ class _ProfileHeader extends ConsumerWidget {
     if (source == null) return;
 
     final picker = ImagePicker();
-    final image = await picker.pickImage(source: source, imageQuality: 70);
+    final image = await picker.pickImage(source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
     if (image == null) return;
 
     final cropped = await ImageCropper().cropImage(
       sourcePath: image.path,
+      maxWidth: 512,
+      maxHeight: 512,
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 85,
       aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
       uiSettings: [
         AndroidUiSettings(
@@ -258,6 +263,7 @@ class _ProfileHeader extends ConsumerWidget {
                         child: CachedNetworkImage(
                           imageUrl: user.avatarUrl!,
                           fit: BoxFit.cover,
+                          memCacheWidth: coverCacheWidth(context, 80, 80),
                           width: 80,
                           height: 80,
                           placeholder: (context, url) => const Center(child: CircularProgressIndicator(color: AppColors.primaryYellow)),
@@ -770,7 +776,7 @@ class _ScanHistoryItemTile extends StatelessWidget {
               if (item.imageUrl != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.network(item.imageUrl!, width: 52, height: 52, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 52, height: 52)),
+                  child: Image.network(item.imageUrl!, width: 52, height: 52, fit: BoxFit.cover, cacheWidth: coverCacheWidth(context, 52, 52), errorBuilder: (_, _, _) => const SizedBox(width: 52, height: 52)),
                 )
               else
                 Container(width: 52, height: 52, decoration: BoxDecoration(color: AppColors.forestGreen.withAlpha(20), borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.eco_rounded, color: AppColors.forestGreen)),

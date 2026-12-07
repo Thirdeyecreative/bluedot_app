@@ -4,18 +4,24 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../models/banner_model.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 class _VideoResource {
-  final Player player;
-  final VideoController controller;
+  final VideoPlayerController controller;
   bool isReady = false;
-  _VideoResource(this.player, this.controller);
+  bool finished = false;
+  VoidCallback? listener;
+  _VideoResource(this.controller);
+
+  void dispose() {
+    if (listener != null) controller.removeListener(listener!);
+    controller.dispose();
+  }
 }
 
 /// Auto-rotating promo carousel (image / GIF / video) for the home screen.
@@ -25,7 +31,7 @@ class _VideoResource {
 ///     it never parses raw fields.
 ///   * Media-aware timing: images/GIFs use a fixed interval, videos advance on
 ///     natural completion, and an admin `durationSeconds` override always wins.
-///   * Respect device decoder limits: at most three live [Player]s
+///   * Respect device decoder limits: at most three live video controllers
 ///     (a sliding window of the current page and its neighbours).
 ///   * Fail soft: broken media keeps the carousel rotating; a tap error shows a
 ///     snackbar, never a crash.
@@ -95,7 +101,7 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
 
   void _disposeAllVideos() {
     for (final res in _videoResources.values) {
-      res.player.dispose();
+      res.dispose();
     }
     _videoResources.clear();
   }
@@ -115,7 +121,7 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
     }
     final stale = _videoResources.keys.where((k) => !window.contains(k)).toList();
     for (final k in stale) {
-      _videoResources.remove(k)?.player.dispose();
+      _videoResources.remove(k)?.dispose();
     }
 
     // (2) Pre-initialize the visible + adjacent videos.
@@ -128,10 +134,11 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
       final res = entry.value;
       if (!res.isReady) continue;
       if (entry.key == page) {
-        res.player.play();
+        res.finished = false;
+        res.controller.play();
       } else {
-        res.player.pause();
-        res.player.seek(Duration.zero);
+        res.controller.pause();
+        res.controller.seekTo(Duration.zero);
       }
     }
 
@@ -144,26 +151,30 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
   Future<void> _ensureVideo(int index) async {
     if (_videoResources.containsKey(index)) return;
     final banner = widget.banners[index];
-    
-    final player = Player();
-    final controller = VideoController(player);
-    final res = _VideoResource(player, controller);
+
+    final controller = VideoPlayerController.networkUrl(
+      Uri.parse(banner.mediaUrl),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
+    final res = _VideoResource(controller);
     _videoResources[index] = res;
 
     try {
-      await player.setVolume(0.0);
-      await player.setPlaylistMode(_shouldLoop(banner) ? PlaylistMode.single : PlaylistMode.none);
-
-      player.stream.completed.listen((completed) {
-        if (completed) _onVideoTick(index);
-      });
-
-      await player.open(Media(banner.mediaUrl), play: index == _currentPage);
-
-      if (!mounted || _isDisposed || _videoResources[index] != res) {
-        player.dispose();
-        return;
-      }
+      await controller.initialize();
+      // Whoever removed it from the pool (scroll-away or widget dispose)
+      // already disposed it.
+      if (!mounted || _isDisposed || _videoResources[index] != res) return;
+      await controller.setVolume(0);
+      await controller.setLooping(_shouldLoop(banner));
+      res.listener = () {
+        final value = controller.value;
+        if (value.isCompleted && !res.finished) {
+          res.finished = true;
+          _onVideoTick(index);
+        }
+      };
+      controller.addListener(res.listener!);
+      if (index == _currentPage) await controller.play();
 
       res.isReady = true;
       if (mounted) setState(() {});
@@ -171,7 +182,7 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
       if (!mounted || _isDisposed) return;
       if (_videoResources[index] == res) {
         _videoResources.remove(index);
-        player.dispose();
+        res.dispose();
       }
       if (index == _currentPage && _isCarousel && _rotateTimer == null) {
         _rotateTimer = Timer(_gifFallback, _advance);
@@ -296,11 +307,15 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
         child: ready
             ? SizedBox.expand(
                 key: ValueKey('video-$index'),
-                child: Video(
-                  controller: res.controller,
-                  controls: NoVideoControls, // No playback controls on promo banners
+                // Cover-crop the video to the banner, with no playback controls.
+                child: FittedBox(
                   fit: BoxFit.cover,
-                  fill: Colors.transparent,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox(
+                    width: res.controller.value.size.width,
+                    height: res.controller.value.size.height,
+                    child: VideoPlayer(res.controller),
+                  ),
                 ),
               )
             : _placeholder(key: ValueKey('video-ph-$index')),
@@ -310,6 +325,7 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
     return CachedNetworkImage(
       imageUrl: banner.mediaUrl,
       fit: BoxFit.cover,
+      memCacheWidth: coverCacheWidth(context, double.infinity),
       width: double.infinity,
       height: double.infinity,
       placeholder: (_, _) => _placeholder(),

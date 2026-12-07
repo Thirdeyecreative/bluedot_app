@@ -8,6 +8,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../data/home_repository.dart';
 import '../models/blog_model.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 final blogsListProvider =
     FutureProvider.autoDispose.family<List<BlogPost>, String>((ref, query) {
@@ -212,6 +213,7 @@ class _BlogListItem extends StatelessWidget {
                       width: 105,
                       height: 105,
                       fit: BoxFit.cover,
+                      memCacheWidth: coverCacheWidth(context, 105, 105),
                       placeholder: (_, _) => Container(color: AppColors.borderLight),
                       errorWidget: (_, _, _) => Container(
                         width: 105,

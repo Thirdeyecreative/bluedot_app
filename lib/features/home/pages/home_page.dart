@@ -27,6 +27,7 @@ import '../../legal/services/legal_service.dart';
 import '../../legal/widgets/policy_update_sheet.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/utils/route_dispatcher.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 /// The primary discovery dashboard for BlueDot.
 ///
@@ -315,6 +316,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                 width: 36,
                                 height: 36,
                                 fit: BoxFit.cover,
+                                memCacheWidth: coverCacheWidth(context, 36, 36),
                                 placeholder: (context, url) => Container(
                                   color: AppColors.primaryBlue,
                                   child: const Center(
@@ -1750,6 +1752,7 @@ class _HomeEventCard extends StatelessWidget {
                     height: 118,
                     width: double.infinity,
                     fit: BoxFit.cover,
+                    memCacheWidth: coverCacheWidth(context, double.infinity, 118),
                     placeholder: (_, _) => Container(
                       height: 118,
                       color: AppColors.borderLight.withOpacity(0.5),
@@ -2001,6 +2004,7 @@ class _HomeCampaignCard extends StatelessWidget {
                     height: 118,
                     width: double.infinity,
                     fit: BoxFit.cover,
+                    memCacheWidth: coverCacheWidth(context, double.infinity, 118),
                     placeholder: (_, _) => Container(
                       height: 118,
                       color: AppColors.borderLight.withOpacity(0.5),
@@ -2229,6 +2233,7 @@ class _BlogCard extends StatelessWidget {
                       width: 104,
                       height: 104,
                       fit: BoxFit.cover,
+                      memCacheWidth: coverCacheWidth(context, 104, 104),
                       placeholder: (_, _) =>
                           Container(color: AppColors.borderLight),
                       errorWidget: (_, _, _) => Container(

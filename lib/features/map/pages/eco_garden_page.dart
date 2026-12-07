@@ -17,6 +17,7 @@ import '../../scanner/models/scan_result_model.dart';
 import '../../scanner/providers/scanner_provider.dart';
 import '../../scanner/widgets/scan_history_detail_sheet.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 /// The interactive live Eco Garden Map screen.
 ///
@@ -311,6 +312,7 @@ class _EcoGardenPageState extends ConsumerState<EcoGardenPage> {
                                     ? CachedNetworkImage(
                                         imageUrl: tree.imageUrl!,
                                         fit: BoxFit.cover,
+                                        memCacheWidth: coverCacheWidth(context, 52, 52),
                                         placeholder: (_, _) => _MarkerFallbackIcon(
                                           color: markerColor,
                                           status: tree.status,
@@ -836,6 +838,7 @@ class _TreeInfoCard extends StatelessWidget {
                           width: 52,
                           height: 52,
                           fit: BoxFit.cover,
+                          memCacheWidth: coverCacheWidth(context, 52, 52),
                           placeholder: (_, _) => _treeIcon(),
                           errorWidget: (_, _, _) => _treeIcon(),
                         ),

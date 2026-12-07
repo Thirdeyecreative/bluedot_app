@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/image_cache_size.dart';
 
 /// Data model representing a single tab item in the curved navigation bar.
 class CurvedNavBarItem {
@@ -287,6 +288,7 @@ class _CurvedNavBarState extends State<CurvedNavBar>
           child: CachedNetworkImage(
             imageUrl: item.avatarUrl!,
             fit: BoxFit.cover,
+            memCacheWidth: coverCacheWidth(context, 22, 22),
             errorWidget: (context, url, error) => Icon(
               item.icon,
               color: widget.inactiveColor.withAlpha(200),
@@ -345,6 +347,7 @@ class _CurvedNavBarState extends State<CurvedNavBar>
                   child: CachedNetworkImage(
                     imageUrl: item.avatarUrl!,
                     fit: BoxFit.cover,
+                    memCacheWidth: coverCacheWidth(context, 38, 38),
                     errorWidget: (context, url, error) => Icon(
                       item.activeIcon ?? item.icon,
                       color: widget.activeIconColor,

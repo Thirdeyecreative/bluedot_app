@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/image_cache_size.dart';
 
 /// Data model representing a single navigation item in [CapsuleNavBar].
 class CapsuleNavItem {
@@ -314,6 +315,7 @@ class _CapsuleTabItemState extends State<_CapsuleTabItem>
           child: CachedNetworkImage(
             imageUrl: widget.item.avatarUrl!,
             fit: BoxFit.cover,
+            memCacheWidth: coverCacheWidth(context, 22, 22),
             placeholder: (_, _) => Container(color: AppColors.borderLight),
             errorWidget: (_, _, _) => Icon(
               widget.item.icon,

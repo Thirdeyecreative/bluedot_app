@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../providers/directory_provider.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 class SpeciesDetailPage extends ConsumerWidget {
   final String speciesId;
@@ -42,6 +43,7 @@ class SpeciesDetailPage extends ConsumerWidget {
                     ? CachedNetworkImage(
                         imageUrl: s.thumbnailUrl!,
                         fit: BoxFit.cover,
+                        memCacheWidth: coverCacheWidth(context, double.infinity, 300),
                         placeholder: (_, _) => Container(color: AppColors.borderLight),
                         errorWidget: (_, _, _) => _DefaultPlant(),
                       )

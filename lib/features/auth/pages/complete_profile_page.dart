@@ -39,6 +39,10 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
 
       final cropped = await ImageCropper().cropImage(
         sourcePath: photo.path,
+        maxWidth: 512,
+        maxHeight: 512,
+        compressFormat: ImageCompressFormat.jpg,
+        compressQuality: 85,
         aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
         uiSettings: [
           AndroidUiSettings(

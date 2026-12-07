@@ -14,6 +14,7 @@ import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/in_app_camera_page.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../data/action_repository.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 class SuggestSitePage extends ConsumerStatefulWidget {
   const SuggestSitePage({super.key});
@@ -761,6 +762,7 @@ class _SuggestSitePageState extends ConsumerState<SuggestSitePage> {
                           width: 76,
                           height: 76,
                           fit: BoxFit.cover,
+                          cacheWidth: coverCacheWidth(context, 76, 76),
                           errorBuilder: (_, _, _) => Container(
                             width: 76,
                             height: 76,
@@ -1436,6 +1438,7 @@ class _CommunitySiteDetailSheet extends StatelessWidget {
                             width: 240,
                             height: 180,
                             fit: BoxFit.cover,
+                            cacheWidth: coverCacheWidth(context, 240, 180),
                             errorBuilder: (_, _, _) => Container(
                               width: 240,
                               height: 180,

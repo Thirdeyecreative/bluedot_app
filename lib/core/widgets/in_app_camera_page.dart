@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../constants/app_colors.dart';
+import '../utils/image_optimizer.dart';
 
 /// A reusable, fully in-app camera. Lets the user capture one or more photos
 /// in a single session and returns them as `List<File>` via `Navigator.pop`.
@@ -48,6 +49,9 @@ Future<List<File>> openInAppCamera(
 class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingObserver {
   CameraController? _controller;
   final List<File> _captured = [];
+  // Compression starts right after each shot so Done is usually instant.
+  final List<Future<File>> _optimized = [];
+  bool _finishing = false;
   bool _permissionDenied = false;
   bool _capturing = false;
   String? _error;
@@ -139,7 +143,10 @@ class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingOb
     setState(() => _capturing = true);
     try {
       final shot = await c.takePicture();
-      _captured.add(File(shot.path));
+      final file = File(shot.path);
+      _captured.add(file);
+      // Keep the original while its thumbnail is on screen; cleaned up in _done.
+      _optimized.add(ImageOptimizer.forUpload(file, deleteSource: false));
     } catch (_) {
       // Ignore a single failed frame; the user can tap again.
     } finally {
@@ -147,7 +154,17 @@ class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingOb
     }
   }
 
-  void _done() => Navigator.of(context).pop(List<File>.from(_captured));
+  Future<void> _done() async {
+    if (_finishing) return;
+    setState(() => _finishing = true);
+    final files = await Future.wait(_optimized);
+    for (var i = 0; i < files.length; i++) {
+      if (files[i].path != _captured[i].path) {
+        ImageOptimizer.deleteQuietly(_captured[i]);
+      }
+    }
+    if (mounted) Navigator.of(context).pop(files);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -267,7 +284,7 @@ class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingOb
                                   children: [
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(10),
-                                      child: Image.file(_captured[i], width: 56, height: 56, fit: BoxFit.cover),
+                                      child: Image.file(_captured[i], width: 56, height: 56, fit: BoxFit.cover, cacheWidth: 168),
                                     ),
                                     Positioned(
                                       top: -6,
@@ -276,7 +293,12 @@ class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingOb
                                         padding: EdgeInsets.zero,
                                         constraints: const BoxConstraints(),
                                         icon: const Icon(Icons.cancel_rounded, color: Colors.white, size: 20),
-                                        onPressed: () => setState(() => _captured.removeAt(i)),
+                                        onPressed: _finishing
+                                            ? null
+                                            : () => setState(() {
+                                                  ImageOptimizer.deleteQuietly(_captured.removeAt(i));
+                                                  _optimized.removeAt(i).then(ImageOptimizer.deleteQuietly);
+                                                }),
                                       ),
                                     ),
                                   ],
@@ -320,7 +342,7 @@ class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingOb
                                 SizedBox(
                                   width: 64,
                                   child: TextButton(
-                                    onPressed: _captured.isEmpty ? null : _done,
+                                    onPressed: _captured.isEmpty || _finishing ? null : _done,
                                     child: Text(
                                       'Done',
                                       style: TextStyle(

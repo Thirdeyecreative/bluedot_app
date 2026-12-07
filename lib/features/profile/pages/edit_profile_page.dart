@@ -8,6 +8,7 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 class EditProfilePage extends ConsumerStatefulWidget {
   const EditProfilePage({super.key});
@@ -68,11 +69,15 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     if (source == null) return;
 
     final picker = ImagePicker();
-    final image = await picker.pickImage(source: source, imageQuality: 70);
+    final image = await picker.pickImage(source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
     if (image == null) return;
 
     final cropped = await ImageCropper().cropImage(
       sourcePath: image.path,
+      maxWidth: 512,
+      maxHeight: 512,
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 85,
       aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
       uiSettings: [
         AndroidUiSettings(
@@ -174,6 +179,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                   child: CachedNetworkImage(
                                     imageUrl: user!.avatarUrl!,
                                     fit: BoxFit.cover,
+                                    memCacheWidth: coverCacheWidth(context, 96, 96),
                                     width: 96,
                                     height: 96,
                                     placeholder: (context, url) => const CircularProgressIndicator(color: Colors.white),

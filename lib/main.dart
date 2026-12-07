@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:media_kit/media_kit.dart';
 import 'core/config/api_config.dart';
 import 'core/router/app_router.dart';
 import 'core/services/fcm_push_adapter.dart';
@@ -18,9 +17,16 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  // These three are independent, so start them together instead of one after
+  // another; the splash screen stays up only as long as the slowest.
+  await Future.wait([
+    Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
+    ApiConfig.init(),
+    Supabase.initialize(
+      url: 'https://luklinptoewincftfpse.supabase.co',
+      publishableKey: 'sb_publishable_x29m8ohDHQAZEF-2VR62NA_vPFhHtS4',
+    ),
+  ]);
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
   FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
@@ -29,15 +35,8 @@ Future<void> main() async {
     return true;
   };
 
-  MediaKit.ensureInitialized();
-  await ApiConfig.init();
   // Fire-and-forget /health ping so Cloud Run starts waking up immediately on app launch.
   unawaited(ApiConfig.warmUpServer());
-
-  await Supabase.initialize(
-    url: 'https://luklinptoewincftfpse.supabase.co',
-    publishableKey: 'sb_publishable_x29m8ohDHQAZEF-2VR62NA_vPFhHtS4',
-  );
 
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);

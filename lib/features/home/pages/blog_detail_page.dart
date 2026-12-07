@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_html_view.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../providers/home_provider.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 class BlogDetailPage extends ConsumerWidget {
   final String slug;
@@ -127,6 +128,7 @@ class BlogDetailPage extends ConsumerWidget {
                                 width: 120,
                                 height: 90,
                                 fit: BoxFit.cover,
+                                memCacheWidth: coverCacheWidth(context, 120, 90),
                                 placeholder: (_, _) => Container(width: 120, color: AppColors.borderLight),
                                 errorWidget: (_, _, _) => Container(
                                   width: 120,
@@ -229,6 +231,7 @@ class _BlogMediaHeaderState extends State<_BlogMediaHeader> {
       return CachedNetworkImage(
         imageUrl: widget.mediaUrls.first,
         fit: BoxFit.cover,
+        memCacheWidth: coverCacheWidth(context, double.infinity, 280),
         placeholder: (_, _) => Container(color: AppColors.borderLight),
         errorWidget: (_, _, _) => Container(color: AppColors.primaryBlue.withAlpha(30)),
       );
@@ -245,6 +248,7 @@ class _BlogMediaHeaderState extends State<_BlogMediaHeader> {
             return CachedNetworkImage(
               imageUrl: widget.mediaUrls[i],
               fit: BoxFit.cover,
+              memCacheWidth: coverCacheWidth(context, double.infinity, 280),
               placeholder: (_, _) => Container(color: AppColors.borderLight),
               errorWidget: (_, _, _) => Container(
                 color: AppColors.primaryBlue.withAlpha(30),

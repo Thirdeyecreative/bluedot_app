@@ -10,6 +10,7 @@ import '../../../core/widgets/app_html_view.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../models/blog_model.dart';
 import '../providers/home_provider.dart';
+import '../../../core/utils/image_cache_size.dart';
 
 double _coverHeight(double pageHeight) =>
     math.min(300.0, math.max(0.0, pageHeight - 200));
@@ -113,6 +114,7 @@ class _StoryPreview extends StatelessWidget {
                 : CachedNetworkImage(
                     imageUrl: imageUrl,
                     fit: BoxFit.cover,
+                    memCacheWidth: coverCacheWidth(context, double.infinity, _coverHeight(constraints.maxHeight)),
                     placeholder: (_, _) => const AppSkeleton(child: Bone()),
                     errorWidget: (_, _, _) => const _StoryCoverPlaceholder(),
                   ),
