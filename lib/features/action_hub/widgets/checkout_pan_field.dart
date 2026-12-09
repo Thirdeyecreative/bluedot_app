@@ -86,9 +86,14 @@ class _CheckoutPanFieldState extends ConsumerState<CheckoutPanField> {
       children: [
         Text(verified && pan != null && pan.length >= 4
             ? 'Verified PAN ending in ${pan.substring(pan.length - 4)}'
-            : 'PAN verification required', style: Theme.of(context).textTheme.titleSmall),
+            : widget.manage
+                ? 'PAN not verified'
+                : '80G tax receipt (optional)', style: Theme.of(context).textTheme.titleSmall),
         if (!verified || widget.manage) ...[
-          const Text('Share your issued PAN through DigiLocker to verify your donor details.'),
+          Text(widget.manage || verified
+              ? 'Share your issued PAN through DigiLocker to verify your donor details.'
+              : 'Verify your PAN with DigiLocker to get an 80G receipt. '
+                'You can also donate without PAN, but no 80G receipt will be issued.'),
           if (pending)
             TextButton(onPressed: _busy ? null : () => _verify(check: true),
               child: const Text('Check verification status')),

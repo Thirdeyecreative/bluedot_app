@@ -133,21 +133,6 @@ class ActionRepository {
     return (data as Map<String, dynamic>?) ?? {};
   }
 
-  Future<Map<String, dynamic>> donateForEvent(
-    String eventId,
-    int amount, {
-    String? pan,
-  }) async {
-    final body = <String, dynamic>{'amount': amount};
-    if (pan != null && pan.isNotEmpty) body['pan'] = pan;
-    final data = await _api.post(
-      ApiConfig.appEventDonate(eventId),
-      body: body,
-      requireAuth: true,
-    );
-    return (data as Map<String, dynamic>?) ?? {};
-  }
-
   // ── Site Suggestions ────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>> suggestSite({

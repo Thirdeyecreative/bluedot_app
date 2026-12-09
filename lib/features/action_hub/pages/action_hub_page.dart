@@ -771,8 +771,6 @@ class _DonationSheetState extends ConsumerState<DonationSheet> {
       return;
     }
 
-    if (ref.read(currentUserProvider)?.panVerified != true) return;
-
     setState(() => _isSubmitting = true);
     try {
       final repo = ref.read(actionRepositoryProvider);
@@ -1050,7 +1048,7 @@ class _DonationSheetState extends ConsumerState<DonationSheet> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _isSubmitting || ref.watch(currentUserProvider)?.panVerified != true
+                  onPressed: _isSubmitting
                       ? null
                       : () => _handleDonate(policy, selected),
                   child: _isSubmitting

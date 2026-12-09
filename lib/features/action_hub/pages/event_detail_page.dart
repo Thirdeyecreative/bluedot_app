@@ -775,7 +775,6 @@ class _DonationTileState extends State<_DonationTile> {
 
   Future<void> _donate(BuildContext context, WidgetRef ref, int amount) async {
     if (_loading) return;
-    if (ref.read(currentUserProvider)?.panVerified != true) return;
     setState(() => _loading = true);
     try {
       final repo = ref.read(actionRepositoryProvider);
@@ -963,7 +962,7 @@ class _DonationTileState extends State<_DonationTile> {
                 child: Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: OutlinedButton(
-                    onPressed: _loading || ref.watch(currentUserProvider)?.panVerified != true ? null : () => _donate(context, ref, amt),
+                    onPressed: _loading ? null : () => _donate(context, ref, amt),
                     style: OutlinedButton.styleFrom(
                                 side: const BorderSide(
                                   color: AppColors.forestGreen,

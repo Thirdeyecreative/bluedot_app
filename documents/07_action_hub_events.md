@@ -74,10 +74,10 @@ The Action Hub drives real-world environmental action. It organizes community pl
   - User selects a contribution tier (₹500, ₹1000, ₹2500, or custom amount).
   - Calls `ActionRepository.donateForCampaign()` → `POST /api/v1/app/donations`.
   - Increments campaign `current_amount_raised` in real time.
-  - Generates an official 80G tax receipt record if PAN is provided or on file.
+  - Generates an 80G tax receipt only if the donor's PAN is verified through DigiLocker (PAN is optional; see `bluedot_apis/Documentation/Cashfree_Payment_Gateway.md`).
   - Awards **100 base XP + 1 XP per ₹10 donated**.
 - **Event-Specific Donations:**
-  - Tapping the donation tile on a plantation drive calls `POST /api/v1/app/events/:id/donate`.
+  - Tapping the donation tile on a plantation drive runs the same Cashfree flow: `POST /api/v1/app/donations/initiate` with `event_id`, then `/verify`.
   - Directs funds specifically to sapling purchases for that drive.
 
 ---
@@ -94,7 +94,7 @@ The Action Hub drives real-world environmental action. It organizes community pl
 | `DELETE` | `/api/v1/app/events/{id}/volunteer` | Cancels volunteer registration | Yes |
 | `POST` | `/api/v1/app/events/checkin` | QR-token check-in verification | Yes |
 | `POST` | `/api/v1/app/events/checkout` | Event check-out timestamping | Yes |
-| `POST` | `/api/v1/app/events/{id}/donate` | Donates directly to an event | Yes |
+| `POST` | `/api/v1/app/events/{id}/donate` | Retired (410 Gone) since 2026-12-09; use `/app/donations/initiate` with `event_id` | Yes |
 | `POST` | `/api/v1/app/suggestions` | Submits cleanup/plantation site suggestion with `site_type`, photos & GPS | Yes |
 | `GET` | `/api/v1/app/suggestions/community` | Lists admin-published, unresolved community cleanup/restoration sites | Yes |
 | `POST` | `/api/v1/app/donations` | Contributes to campaign with 80G generation | Yes |
