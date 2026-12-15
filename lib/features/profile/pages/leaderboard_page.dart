@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/image_cache_size.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -392,14 +394,14 @@ class _PodiumSlot extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Center(
-                child: Text(
-                  name.isNotEmpty ? name[0].toUpperCase() : '?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: rank == 1 ? 26 : 20,
-                  ),
+              child: _LeaderAvatar(
+                avatarUrl: entry['avatar_url'] as String?,
+                name: name,
+                size: rank == 1 ? 68 : 56,
+                initialStyle: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: rank == 1 ? 26 : 20,
                 ),
               ),
             ),
@@ -452,6 +454,45 @@ class _PodiumSlot extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ── Avatar: profile photo, or the name's initial when there is none ──────────
+
+class _LeaderAvatar extends StatelessWidget {
+  final String? avatarUrl;
+  final String name;
+  final double size;
+  final TextStyle initialStyle;
+
+  const _LeaderAvatar({
+    required this.avatarUrl,
+    required this.name,
+    required this.size,
+    required this.initialStyle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = Center(
+      child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?', style: initialStyle),
+    );
+    final url = avatarUrl?.trim();
+    if (url == null || url.isEmpty) return initial;
+    // The parent draws the circle, ring and background; the photo sits inside
+    // it and falls back to the initial while loading or if it fails.
+    return ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        memCacheWidth: coverCacheWidth(context, size, size),
+        fadeInDuration: const Duration(milliseconds: 150),
+        placeholder: (_, _) => initial,
+        errorWidget: (_, _, _) => initial,
+      ),
     );
   }
 }
@@ -598,14 +639,14 @@ class _LeaderRow extends StatelessWidget {
               color: AppColors.slateBlue.withAlpha(25),
               shape: BoxShape.circle,
             ),
-            child: Center(
-              child: Text(
-                name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  color: AppColors.slateBlue,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+            child: _LeaderAvatar(
+              avatarUrl: entry['avatar_url'] as String?,
+              name: name,
+              size: 40,
+              initialStyle: const TextStyle(
+                color: AppColors.slateBlue,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
               ),
             ),
           ),
