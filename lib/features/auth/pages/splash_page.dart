@@ -86,7 +86,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'One blue',
+                'Bluedot',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 24,

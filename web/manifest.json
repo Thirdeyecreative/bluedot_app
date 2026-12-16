@@ -1,6 +1,6 @@
 {
-    "name": "One blue",
-    "short_name": "One blue",
+    "name": "Bluedot",
+    "short_name": "Bluedot",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

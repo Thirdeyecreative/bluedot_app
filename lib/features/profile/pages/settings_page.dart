@@ -973,7 +973,7 @@ class ProfileAboutSection extends StatelessWidget {
       _SectionHeader('About'),
       _SettingsTile(
         icon: Icons.info_outline,
-        label: 'About One blue',
+        label: 'About Bluedot',
         trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textLight),
         onTap: () => context.push('/about-bluedot'),
       ),

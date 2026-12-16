@@ -71,7 +71,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final isLoading = ref.watch(authNotifierProvider).isLoading || _isSending;
 
     return OnboardingScaffold(
-      title: 'Welcome to One blue',
+      title: 'Welcome to Bluedot',
       description: 'Tag trees, join local drives, and see your impact grow.',
       icon: Icons.park_outlined,
       child: Form(

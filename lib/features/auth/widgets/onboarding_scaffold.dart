@@ -51,7 +51,7 @@ class OnboardingScaffold extends StatelessWidget {
                         excludeFromSemantics: true,
                       ),
                       const Text(
-                        'One blue',
+                        'Bluedot',
                         style: TextStyle(
                           color: AppColors.primaryBlue,
                           fontSize: 22,

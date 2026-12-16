@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>One blue</string>
+	<string>Bluedot</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>One blue</string>
+	<string>Bluedot</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -56,12 +56,12 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>One blue uses your location to tag trees and verify attendance at volunteer drives.</string>
+	<string>Bluedot uses your location to tag trees and verify attendance at volunteer drives.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>One blue uses the camera to photograph trees for identification and to scan event check-in QR codes.</string>
+	<string>Bluedot uses the camera to photograph trees for identification and to scan event check-in QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>One blue lets you choose a photo for your profile.</string>
+	<string>Bluedot lets you choose a photo for your profile.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>One blue uses the microphone to measure ambient acoustic tranquility and urban noise levels near trees.</string>
+	<string>Bluedot uses the microphone to measure ambient acoustic tranquility and urban noise levels near trees.</string>
 </dict>
 </plist>
