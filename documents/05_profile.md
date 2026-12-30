@@ -1,102 +1,72 @@
-# 05 — Profile & User Account — Engineering Reference
+# 05. Profile and Settings
 
-**Status:** 100% Complete & Fully Integrated  
-**Last Updated:** 2026-11-04  
-**Primary Endpoints:** `GET /api/v1/app/profile`, `PUT /api/v1/app/profile`, `POST /api/v1/app/profile/avatar`, `GET /api/v1/app/profile/certificates`, `GET /api/v1/app/tags/history`  
+**Last checked against the code:** 2026-12-30
 
----
+## In short
 
-## 1. Overview
+Profile shows your points, level, trees, donations, badges, certificates and recent scans. Settings controls your details, notifications, tax receipts and account.
 
-The Profile module manages user identity, gamification levels, impact statistics, volunteer certifications, achievements (badges), personal scan history, and account settings (including PAN management, 80G Tax Vault, and — in debug/profile builds only — runtime server configuration).
+## 1. Points and levels
 
-### Source Files (`lib/features/profile/`)
-- `pages/profile_page.dart` — Main profile dashboard: Avatar, user level, XP progress bar, impact statistics row, quick action cards, badges showcase, and recent scans.
-- `pages/badges_page.dart` — Complete badge showcase with unlocked/locked states and requirements.
-- `pages/leaderboard_page.dart` — Real-time paginated global leaderboard with podium rankings.
-- `pages/certificates_page.dart` — Volunteer achievement certificates list and download viewer.
-- `pages/edit_profile_page.dart` — Full name, email, and city editing form.
-- `pages/settings_page.dart` — Account settings, notification preferences (push & email), PAN management, 80G Tax Vault, privacy data export, and app updates.
-- `pages/legal_page.dart` — In-app terms and privacy viewer (`TermsPage`, `PrivacyPage`).
-- `providers/profile_provider.dart` — Providers for badges, certificates, and profile operations.
-- `data/profile_repository.dart` — Network repository calling `ApiClient` for profile resources.
-- `models/badge_model.dart` — Model representing unlockable impact badges.
-- `models/certificate_model.dart` — Model for official volunteer certificates.
+Points are listed in the [overview](00_overview.md#2-points-at-a-glance). On the profile, every 500 XP is one level:
 
----
-
-## 2. Profile Data & Live Backend Integration
-
-All user data displayed across the profile header and impact stats is **100% REAL**, sourced from PostgreSQL through `currentUserProvider` (`auth_provider.dart`):
-
-| Metric | Source Field | Description |
+| XP | Level | Title |
 |---|---|---|
-| **Avatar** | `user.avatarUrl` | Hosted on CDN. Tapping the avatar launches `image_picker` and uploads via `POST /api/v1/app/profile/avatar`. |
-| **Full Name** | `user.fullName` | Displayed prominently. Fallback to phone number if empty. |
-| **Level / Title** | `user.levelTitle` | Gamification level (Seedling, Sapling, Ranger, Guardian) based on impact points. |
-| **Level XP Progress** | `user.pointsInCurrentLevel` | Visualized with `CircularPercentIndicator` around avatar. |
-| **Total XP** | `user.totalPoints` | Incremented by tree scans (+50/+15), donations (100 + ₹10/XP), event check-ins (+10), and site approvals (+20). |
-| **Trees Tagged** | `user.treesTagged` | Live count of trees tagged by the user. |
-| **Total Donated** | `user.totalDonated` | Total INR amount contributed across campaigns and plantation drives. |
+| 0–499 | 1 | Seedling |
+| 500–999 | 2 | Sapling |
+| 1,000–1,499 | 3 | Ranger |
+| 1,500–1,999 | 4 | Guardian |
+| 2,000 and above | 5 and up | Elder |
 
----
+> **Known difference:** the [leaderboard](06_leaderboard.md) uses other limits for Ranger and Guardian and has no Elder. Someone with 1,600 XP is a Guardian on their profile and a Ranger on the leaderboard. The points are the same.
 
-## 3. Quick Actions & Sub-Pages
+The ring around your photo shows progress inside the current level. At 750 XP it is half full.
 
-### 1. Leaderboard (`/profile/leaderboard`)
-- Tapping the "Leaderboard" quick action opens `LeaderboardPage`.
-- Powered by `leaderboardProvider` (`AsyncNotifierProvider`) with infinite scroll pagination.
-- See [06_leaderboard.md](06_leaderboard.md) for complete details.
+## 2. Badges, certificates and scans
 
-### 2. Certificates (`/profile/certificates`)
-- Tapping "Certificates" opens `CertificatesPage`.
-- Powered by `certificatesProvider` calling `GET /api/v1/app/profile/certificates`.
-- Displays official volunteer certificates for completed plantation drives with hours volunteered, trees planted, and verification ID.
-- Fully integrated vector PDF generation and native download & share via `CertificatePdfService` (`Printing.layoutPdf` and `Printing.sharePdf`). Users can save directly to device storage or share to WhatsApp, LinkedIn, or Instagram.
+- **Badges** (`/profile/badges`): progress is worked out from your real activity each time you open the page: approved trees, scans, events attended, donations, volunteer hours or XP.
+- **Certificates** (`/profile/certificates`): for drives where you qualified as a volunteer. View, download or share the PDF. The rules are in [07 Action Hub](07_action_hub_events.md#4-volunteer-certificates).
+- **Recent scans**: 10 per page, with Previous and Next.
 
-### 3. Badges Showcase (`/profile/badges`)
-- The profile screen displays the top 4 unlocked badges.
-- "See All" opens `BadgesPage` with tier-based categories (Tree Discovery, Community Hero, Generous Giver, Consistent Green).
+## 3. Settings
 
-### 4. Recent Scans
-- Directly embedded in `ProfilePage` via `_ScansHistory` widget.
-- Powered by `scanHistoryProvider` calling `GET /api/v1/app/tags/history`.
-- Displays up to 10 recent scans. When more than 10 exist, **See all** expands an inline **Older Scans** list with 10 scans per page and **Previous** and **Next** controls. Tapping any scan opens `ScanHistoryDetailSheet`.
+| Option | What it does |
+|---|---|
+| Edit Profile | Name, email, city |
+| PAN Management | Verify or replace your PAN through DigiLocker. You cannot type a PAN in |
+| 80G Tax Vault | Past donations, their status, and **Download 80G PDF** when a receipt exists. A pending payment has **Verify Bank Settlement** |
+| My Certificates | Volunteer certificates |
+| Push Notifications | Master switch for phone alerts |
+| Drive & Event Updates | Reminders, RSVPs and check-ins |
+| Badges & Tree Milestones | Tree tags and badges |
+| Donation & 80G Alerts | Payment and receipt alerts |
+| Announcements | Community messages |
+| Email Notifications | Permission for BlueDot to email you |
+| Terms, Privacy Policy, About Bluedot | Information pages |
+| App Update | Appears only when the store has a newer version |
+| Export My Data (DPDP Act) | Sends a request for a copy of your personal data |
+| Sign Out | Ends the session on this phone |
+| Delete Account | Type `DELETE` to confirm. Personal details are anonymised. Donation records, including the donor details needed for receipts and tax reporting, are kept |
 
----
+A **Backend Server** option appears only in developer builds, never in the store version.
 
-## 4. Settings Page Features (`/profile/settings`)
+## 4. Endpoints
 
-`SettingsPage` provides deep administrative and user preference controls:
+All need a signed-in user, except certificate verification.
 
-### 1. Push Notifications Toggle
-- Bridges OS-level permissions (`permission_handler`) with the backend user `preferences` JSONB column.
-- Implements `WidgetsBindingObserver` to auto-detect permission changes when returning from the Android/iOS OS Settings screen.
-- Syncs state changes to `PUT /api/v1/app/profile` without disturbing global authentication state.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` `PUT` `DELETE` | `/api/v1/app/profile` | Read, change or delete the profile |
+| `POST` | `/api/v1/app/profile/avatar` | Upload a photo |
+| `GET` | `/api/v1/app/profile/badges` | Badges and progress |
+| `GET` | `/api/v1/app/profile/certificates` | Certificate list |
+| `GET` | `/api/v1/app/profile/certificates/{id}/download` | Certificate PDF |
+| `GET` | `/api/v1/app/profile/certificates/{id}/verify` | Public check that a certificate is real |
+| `POST` | `/api/v1/app/profile/pan/verification/start`, `/finish` | PAN verification |
+| `GET` `PUT` | `/api/v1/app/notifications/preferences` | Notification choices |
 
-### 2. Email Notifications Toggle
-- Manages user preference for newsletter and drive updates.
-- Optimistically updates UI toggle and rolls back if the backend sync fails.
+## 5. For developers
 
-### 3. PAN Card Management & 80G Tax Vault
-- Bottom sheet for updating or registering a 10-character PAN number (`[A-Z]{5}[0-9]{4}[A-Z]`).
-- Directly opens the **80G Tax Vault** (`TaxVaultPage` at `/profile/settings/tax-vault`), backed by `GET /api/v1/app/donations`.
-- Displays all historical donations with 80G receipt numbers, generation status, and one-click PDF receipt downloads for Indian Income Tax deductions.
-
-### 4. App Updates
-- BlueDot checks for updates on launch, after returning to the foreground, and after reconnecting. When the store offers a newer version, the **App Update** section appears immediately above **Notifications** in Settings. BlueDot shows a dismissible update sheet once per release during the session. The **Update available** pill reopens it.
-- Android uses Google Play's in-app update flow with a Play Store listing fallback. iOS uses the App Store storefront for the app's bundle ID and presents the listing through StoreKit, with an App Store link as a fallback.
-- Ship an update-enabled baseline build first. For example, increase `version` in `pubspec.yaml` from `1.0.0+1` to `1.0.1+2` for the next release. To test Android, install the baseline through Google Play internal app sharing and make the higher build available to the same account with the same application ID and signing key. [Google Play testing guide](https://developer.android.com/guide/playcore/in-app-updates/test)
-- To test iOS, use a physical iPhone with the baseline installed and a higher version published on the App Store under the same bundle ID.
-
-### 5. Legal & Privacy Compliance
-- Navigation to `/terms` and `/privacy`.
-- Direct Privacy Request modal for requesting data export or initiating account deletion under DPDP/GDPR laws (backed by `POST /api/v1/app/legal/privacy-request`).
-
-### 6. Sign Out & Account Deletion
-- **Sign Out:** Clears local Supabase session, resets Riverpod providers, and redirects to `/login`.
-- **Delete Account:** Issues `DELETE /api/v1/app/profile`, cleans up Supabase user, and purges local storage.
-
-### Badges, certificates, and XP
-
-Badges load from the authenticated profile API. Badge progress comes from recorded activity. Certificate downloads use the authenticated API PDF. The app displays the server's XP boundaries and divides XP earned within the current level by the width of that level. With 750 XP inside the 500–1,000 interval, the progress bar reads 50%.
+- Screens: `lib/features/profile/pages/`. The Tax Vault screen is inside `settings_page.dart`.
+- The server sends `level`, `level_title`, `level_start_xp` and `next_level_xp`. The app displays them and does not calculate levels itself.
+- **Testing app updates.** Android: install the older build through Google Play internal app sharing, then publish a higher version for the same account ([Google guide](https://developer.android.com/guide/playcore/in-app-updates/test)). iPhone: use a real device and a higher version already on the App Store. Increase `version` in `pubspec.yaml` for every release.

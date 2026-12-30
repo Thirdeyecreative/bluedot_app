@@ -1,100 +1,57 @@
-# 🔔 15 - Transactional Donation Alerts (Push, SMS & Email)
+# 15. Donation Alerts
 
-## 📌 Executive Summary
-When donors contribute to afforestation initiatives or plant trees via electronic payment gateways (Cashfree / UPI), transactions often settle asynchronously—either via webhooks when the user closes their browser or app, or via automated gateway reconciliation workers.
+**Last checked against the code:** 2026-12-30
 
-To ensure **100% immediate donor reassurance and high trust**, BlueDot Foundation dispatches an instant multi-channel transactional alert bundle upon settlement:
-1. **In-App Push Notification (FCM):** Delivered to the donor's mobile device with custom impact celebration and XP gain.
-2. **Direct Transactional SMS / WhatsApp Link:** Dispatched via MSG91 with an immediate download link to their official Section 80G tax receipt PDF.
-3. **Statutory Tax Confirmation Email:** Branded HTML confirmation email detailing the contribution, trees credited, and Rule 18AB compliance.
-4. **Persistent In-App Notification Feed:** Stored in PostgreSQL (`user_notifications` table) and displayed in the mobile client's notification center.
+## In short
 
----
+When a donation is confirmed, BlueDot saves a message in the app inbox and then tries to send a push notification, an SMS and an email. **If an alert does not arrive, the donation is still safe.** The donation status in Settings → 80G Tax Vault is what counts.
 
-## 🏛️ Alert Trigger Pipeline
+## 1. The four alerts
 
-```mermaid
-flowchart TD
-    A["Donation Settled (Webhook / Verify / Reconciliation Worker)"] --> B["_settle_donation_success()"]
-    B --> C["ACID Commit: Completed Status, Trees Credited, XP Awarded, 80G Receipt Generated"]
-    C --> D["notification_service.dispatch_donation_settlement_alerts()"]
-    
-    D --> E["Channel 1: FCM Push Notification"]
-    D --> F["Channel 2: Transactional SMS (MSG91)"]
-    D --> G["Channel 3: Official 80G Email (SMTP)"]
-    D --> H["Channel 4: Database In-App Notification"]
+| Alert | Sent when | Can the donor switch it off? |
+|---|---|---|
+| App inbox | Always, for a donor with an account | No |
+| Push | The phone allows notifications | Yes: Push Notifications, or Donation & 80G Alerts |
+| SMS | A phone number is known | No |
+| Email | An email address is known and the email service is configured | Yes: Email Notifications, or Donation & 80G Alerts |
 
-    E -->|"user.fcm_token"| I["'Your ₹1,000 contribution to Restoration Drive is confirmed! +200 XP earned 🌿'"]
-    F -->|"user.phone"| J["'BlueDot: Your contribution of Rs.1,000 to Restoration Drive is confirmed! Download 80G receipt: https://bluedot.eco/...'"]
-    G -->|"user.email"| K["Full HTML 80G Tax Receipt & Impact Summary"]
-    H -->|"user_id"| L["Stored in user_notifications table for Live Feed"]
-```
+Alerts are sent **after** the donation is saved, so a failed SMS or email cannot undo a payment. Repeat payment confirmations do not create repeat alerts.
 
----
+## 2. Wording
 
-## 📱 Channel Specifications
+**Push and inbox**
 
-### 1. In-App Push Notification (Firebase Cloud Messaging)
-- **Trigger:** Immediate upon settlement when `user.fcm_token` is active and `user.preferences.push_enabled` is true.
-- **Title:** `🌿 Contribution Confirmed!`
-- **Body:** `Your ₹{amount:,} contribution to {cause} is confirmed! +{xp_awarded} XP earned 🌿`
-- **Payload (`data`):**
-  ```json
-  {
-    "type": "donation_confirmed",
-    "donation_id": "<uuid>",
-    "amount": "1000",
-    "xp_awarded": "200",
-    "cause": "Indiranagar Urban Forest Canopy",
-    "receipt_url": "/api/v1/app/donations/receipts/BD/80G/2026-27/XYZ/download",
-    "click_action": "FLUTTER_NOTIFICATION_CLICK"
-  }
-  ```
+> 🌿 Contribution Confirmed!
+> Your ₹1,000 contribution to *(cause)* is confirmed! +200 XP earned 🌿
 
-### 2. Transactional SMS (MSG91 DLT Template)
-- **Trigger:** Dispatched via non-blocking background worker to `user.phone` or `donation.phone`.
-- **Sender ID:** `PASSIT` / `BLUDOT` (DLT Route 4).
-- **Format with 80G Receipt:**
-  ```text
-  BlueDot: Your contribution of Rs.{amount:,} to {cause} is confirmed! Download your official 80G tax receipt: {full_receipt_url} . Thank you for greening India!
-  ```
-- **Format without PAN (Pending):**
-  ```text
-  BlueDot: Thank you for contributing Rs.{amount:,} to {cause}! Add your PAN in the app to claim your Section 80G tax deduction receipt.
-  ```
-- **Test Mode Bypass:** Phone numbers matching `9999999999` automatically bypass gateway calls for fast automated CI/CD and app store review testing.
+Tapping it opens the 80G Tax Vault.
 
-### 3. Statutory 80G Confirmation Email
-- **Trigger:** Dispatched to `user.email` or `donation.donor_email` when `user.preferences.email_enabled` is true.
-- **Subject:** `🌱 Contribution Confirmed: INR ₹{amount:,} to {cause} | BlueDot Foundation`
-- **Branding & Content:**
-  - Header with CIN (`U74999KA2023NPL175240`) and 80G URN (`AAATB1234C/80G/2023-24`).
-  - Donor legal name and contribution breakdown.
-  - Trees credited (`🌱 {trees} Trees`) and Impact XP (`🌿 +{xp} XP`).
-  - Direct 1-click button: `"Download Official 80G Tax Receipt (PDF)"`.
-  - Section 80G(5)(vi) and Rule 18AB statutory income tax declaration.
+**SMS**
 
-### 4. In-App Notification Center
-- **Table:** `user_notifications`
-- **Columns:**
-  - `id`: UUID (Primary Key)
-  - `user_id`: UUID (Foreign Key -> `app_users.id`, Indexed)
-  - `type`: `donation`
-  - `title`: String
-  - `body`: Text
-  - `data`: JSONB
-  - `is_read`: Boolean (default `false`)
-  - `route`: String (e.g. `/profile/settings` or `/donations`)
-  - `created_at`: Timestamp with timezone
-- **Endpoints:**
-  - `GET /api/v1/app/notifications`: Fetches user's notification list with unread counter.
-  - `PATCH /api/v1/app/notifications/{id}/read`: Marks notification read.
-  - `POST /api/v1/app/notifications/mark-all-read`: Clears unread counter.
+> Thank you for donating Rs. 1000 to BlueDot for *(cause)* Project. Your donation ID is *(number)*. We appreciate your support for a greener future. - ONE BLU FOUNDATION
 
----
+This exact text is registered with Indian telecom operators (DLT). Any change must be approved first, or operators will drop the message. It contains no receipt link.
 
-## 🔒 Security & Reliability Guarantees
-1. **Decoupled Execution:** Multi-channel alerts are dispatched **after** the SQL settlement transaction commits atomically. An external SMS or SMTP timeout will never roll back or fail a valid financial settlement.
-2. **Background Non-Blocking Workers:** SMS and Email dispatchers run in asynchronous worker threads, keeping API response latency under 15ms.
-3. **Idempotency Guard:** `_settle_donation_success` early-exits if the payment is already in `Completed` status, preventing duplicate spam alerts if a webhook fires repeatedly.
+**Email**
 
+Subject: *🌱 Contribution confirmed: ₹… to (cause) | BlueDot Foundation*. It includes the amount, trees, XP and the 80G receipt number when there is one.
+
+## 3. Inbox endpoints
+
+All need a signed-in user.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/app/notifications` | List messages |
+| `POST` | `/api/v1/app/notifications/open` | Load the first page and clear the bell dot |
+| `PATCH` | `/api/v1/app/notifications/{id}/read` | Mark one as read |
+| `POST` | `/api/v1/app/notifications/mark-all-read` | Mark all as read |
+| `DELETE` | `/api/v1/app/notifications/{id}` | Delete one |
+| `GET` `PUT` | `/api/v1/app/notifications/preferences` | Read or change choices |
+| `POST` `DELETE` | `/api/v1/app/notifications/device-token` | Register or remove this phone |
+
+## 4. For developers
+
+- App: `lib/core/services/push_notification_service.dart` and `fcm_push_adapter.dart` (Firebase).
+- Server: `dispatch_donation_settlement_alerts()` in `app/services/notification_service.py`. Messages are stored in `user_notifications`.
+- Which channels are active right now is recorded in the private [current status page](https://github.com/Thirdeyecreative/bluedot_apis/blob/main/Documentation/Current_Status.md).

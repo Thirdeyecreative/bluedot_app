@@ -1,86 +1,48 @@
-# 12 — Legal & Privacy Compliance — Engineering Reference
+# 12. Legal and Privacy
 
-**Status:** 100% Complete & Fully Integrated  
-**Last Updated:** 2026-11-04  
-**Primary Endpoints:** `GET /api/v1/app/legal/documents/{slug}`, `GET /api/v1/app/legal/consent-status`, `POST /api/v1/app/legal/consent`, `POST /api/v1/app/legal/privacy-request`  
+**Last checked against the code:** 2026-12-30
 
----
+## In short
 
-## 1. Overview
+- The Terms and the Privacy Policy are always available in the app, even before signing in.
+- Signing in records that you accepted them. If BlueDot publishes a new version that must be accepted, the app asks you again on Home.
+- You can request a copy of your data, or delete your account, in Settings.
 
-The Legal & Privacy Compliance system ensures BlueDot adheres to modern privacy and data protection frameworks (such as the Digital Personal Data Protection Act / DPDP and GDPR). It provides dynamic document versioning (Terms of Service, Privacy Policy), affirmative consent tracking, retroactive policy update sheets, and privacy rights self-service (data export and deletion requests).
+This page describes how the software works. It is not legal advice.
 
-### Source Files (`lib/features/legal/`)
-- `services/legal_service.dart` — Network client and local offline cache for legal documents, consent status checks, affirmative consent dispatch, and privacy request submission.
-- `widgets/policy_update_sheet.dart` — Interactive bottom sheet prompted when new legal document versions are published.
-- `lib/features/profile/pages/legal_page.dart` — Concrete screens (`TermsPage`, `PrivacyPage`) rendering markdown text with loading and offline caching.
-- Backend: `bluedot_apis/app/api/v1/app/legal.py` — REST endpoints for documents, user consent logging, and data privacy requests.
-- Backend: `bluedot_apis/app/models/legal.py` — Database models for `LegalDocument`, `UserConsent`, and `PrivacyRequest`.
+## 1. How each part works
 
----
+### Reading documents
+The app shows the saved copy at once and checks the server for a newer one in the background. Public web versions are at `/privacy`, `/terms` and `/legal/{slug}` on the API, and on [bluedot.ngo/privacy-policy](https://bluedot.ngo/privacy-policy) and [bluedot.ngo/terms](https://bluedot.ngo/terms).
 
-## 2. Core Workflows
+### Accepting documents
+Signing in records acceptance of `terms` and `privacy`, version `1.0`. The server saves the person, document, version, time, network address and device type.
 
-### 1. Dynamic Legal Document Loading & Offline Caching
-- When a user views `/terms` or `/privacy`, `LegalService.fetchDocument(slug)` is called.
-- Issues `GET /api/v1/app/legal/documents/{slug}` (e.g. `terms`, `privacy`).
-- If successful, parses title, effective date, version, and Markdown content. The document is cached locally in `SharedPreferences` (`bluedot_legal_doc_{slug}`).
-- If the device is offline or the server is unreachable, the client falls back to the cached version or hardcoded default templates, ensuring legal text is always accessible.
+### New versions
+Admins publish new versions in the admin panel under Legal and choose whether people must accept them. If so, `PolicyUpdateSheet` appears on Home. If the check cannot run, for example when offline, the app does not block the user.
 
-### 2. Affirmative Consent on Login
-- When a user enters their 6-digit OTP and authenticates for the first time:
-  ```dart
-  ref.read(legalServiceProvider).recordConsent('terms', '1.0');
-  ref.read(legalServiceProvider).recordConsent('privacy', '1.0');
-  ```
-- The backend records a timestamped `UserConsent` entry with the user's UUID, IP address, and user-agent string.
+> **For developers:** sign-in always records version `1.0`. When a newer version is published, this value should be updated too.
 
-### 3. Retroactive Policy Update Sheet (`PolicyUpdateSheet`)
-- On `HomePage.initState()`, the app calls:
-  ```dart
-  final status = await ref.read(legalServiceProvider).checkConsentStatus();
-  if (status.requiresConsent && mounted) {
-    PolicyUpdateSheet.show(context, status.pendingDocuments);
-  }
-  ```
-- Backend checks whether the user has consented to the latest published version of each active legal document.
-- If an admin publishes Terms v2.0 or Privacy Policy v2.0, `status.requiresConsent` evaluates to `true`.
-- The `PolicyUpdateSheet` appears over the home screen with a summary of changes:
-  - Users can read the updated terms directly inside the sheet.
-  - Tapping "I Accept" records affirmative consent for all pending documents and dismisses the modal.
+### Getting a copy of your data
+Settings sends a request with type `EXPORT`. The server prepares it in the background and stores the request status.
 
-### 4. Privacy Rights Self-Service (Data Export & Account Deletion)
-- Located in `SettingsPage` under "Data & Privacy".
-- Users can request a complete copy of their personal data or request permanent deletion of their account:
-- Calls `POST /api/v1/app/legal/privacy-request` with payload:
-  ```json
-  {
-    "request_type": "export_data", // or "delete_account"
-    "reason": "User requested archive of personal tags and donations"
-  }
-  ```
-- Automatically logs a verifiable audit trail in the backend database.
+### Deleting your account
+Settings → Delete Account, then type `DELETE`. Name, phone, email, city, photo, birth date and PAN are cleared from the profile, notifications stop and the sign-in identity is removed. Trees stay on the map without a name. Donation records are kept for accounting and tax. You can sign up again with the same number as a new member.
 
----
+## 2. Endpoints
 
-## 3. API Endpoints
+| Method | Endpoint | Sign-in | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/app/legal/documents/{slug}` | No | Latest published version |
+| `GET` | `/api/v1/app/legal/consent-status` | Yes | `requires_consent` and `pending_documents` |
+| `POST` | `/api/v1/app/legal/consent` | Yes | `{"document_slug": "terms", "version": "1.0"}` |
+| `POST` | `/api/v1/app/legal/privacy-request` | Yes | `{"request_type": "EXPORT"}` |
+| `GET` | `/api/v1/app/legal/privacy-request/latest` | Yes | Status of the latest request |
+| `DELETE` | `/api/v1/app/profile` | Yes | Delete the account |
 
-### 1. `GET /api/v1/app/legal/documents/{slug}` (`ApiConfig.legalDocument(slug)`)
-- Returns the latest published version of a legal document (e.g. `terms`, `privacy`).
-- Public endpoint (no auth required).
+## 3. For developers
 
-### 2. `GET /api/v1/app/legal/consent-status` (`ApiConfig.consentStatus`)
-- Requires Supabase JWT.
-- Evaluates whether the authenticated user has accepted the latest published versions.
-- Returns `{ "requires_consent": bool, "pending_documents": [...] }`.
-
-### 3. `POST /api/v1/app/legal/consent` (`ApiConfig.recordConsent`)
-- Requires Supabase JWT.
-- Request payload: `{ "document_slug": "terms", "document_version": "1.0" }`.
-- Persists user consent with timestamp and client metadata.
-
-### 4. `POST /api/v1/app/legal/privacy-request` (`ApiConfig.privacyRequest`)
-- Requires Supabase JWT.
-- Request payload: `{ "request_type": "export_data" | "delete_account", "reason": "..." }`.
-- Creates a `PrivacyRequest` record for automated or administrative compliance fulfillment.
-
+- `lib/features/legal/services/legal_service.dart`: documents, consent, data requests. Saved copies use keys starting `bluedot_legal_cache_`.
+- `lib/features/legal/widgets/policy_update_sheet.dart`: the acceptance sheet.
+- `lib/features/profile/pages/legal_page.dart`: the Terms and Privacy screens.
+- Server tables: `legal_documents`, `user_consents`, `data_privacy_requests`.

@@ -1,85 +1,88 @@
-# 11 — App Architecture & Directory Structure
+# 11. App Structure for Developers
 
-**Status:** 100% Up to Date  
-**Last Updated:** 2026-11-04  
-**Framework:** Flutter (Dart) + Riverpod 2.x + GoRouter 14.x  
+**Last checked against the code:** 2026-12-30 (version 1.0.0+3)
 
----
+## In short
 
-## 1. Overview
+The app is built with Flutter, so one codebase makes the Android and iPhone apps. Code is grouped by feature: everything about the scanner is in the `scanner` folder, and so on.
 
-The BlueDot Flutter application follows a strictly modular **feature-first architecture**. Each domain is isolated into its own cohesive module under `lib/features/`, while shared concerns (networking, theme, configuration, and app-wide UI components) reside in `lib/core/`.
+## 1. Main libraries
 
----
+| Purpose | Library | Version |
+|---|---|---|
+| Language | Dart SDK | ^3.10.8 |
+| State | `flutter_riverpod` | 3.3.1 |
+| Navigation | `go_router` | 17.2.3 |
+| Sign-in | `supabase_flutter` | 2.17.2 |
+| Map | `flutter_map` (OpenStreetMap) | 7.0.2 |
+| Camera, QR | `camera`, `mobile_scanner` | 0.11.4, 5.2.3 |
+| Push | `firebase_core`, `firebase_messaging` | 5.1.0, 17.0.1 |
+| Payments | `flutter_cashfree_pg_sdk` | 2.6.0+54 |
+| Video | `video_player` | 2.11.1 |
 
-## 2. Global Directory Tree (`lib/`)
+Exact versions are in `pubspec.lock`. Crash reports use Firebase Crashlytics.
+
+## 2. Folders
 
 ```text
 lib/
-├── main.dart                       // Entry point: Firebase, Supabase, MediaKit, app shell
-├── core/                           // Shared application infrastructure
-│   ├── config/                     // Environment config, health checks, endpoints (api_config.dart)
-│   ├── constants/                  // Colors (app_colors.dart), assets, typography
-│   ├── router/                     // GoRouter configuration, redirect guards (app_router.dart)
-│   ├── services/                   // API client, storage, connectivity, app update checks
-│   ├── theme/                      // Custom ThemeData & color schemes (app_theme.dart)
-│   └── widgets/                    // Shared UI (media_carousel.dart, in_app_camera_page.dart,
-│                                   //  no_internet_page.dart, app_update_sheet.dart, skeletons.dart)
-└── features/                       // Feature modules
-    ├── action_hub/                 // Drives, Campaigns, RSVPs, Volunteering, QR Check-ins, Site Suggestions
-    ├── auth/                       // Native Supabase OTP, Profile Completion, User model & Notifiers
-    ├── directory/                  // Botanical Encyclopedia, multi-field search, species details
-    ├── home/                       // Dashboard, Compact App Bar, Promo Banners, Feed Aggregation, Blogs
-    ├── legal/                      // Legal document versioning, affirmative consent tracking, Policy sheets
-    ├── map/                        // Eco-Garden map (flutter_map), Bangalore bbox, GPS Blue Dot
-    ├── navigation/                 // Curved bottom navigation shell (curved_nav_bar.dart, main_navigation.dart)
-    ├── profile/                    // User account, Leaderboard, Badges, Certificates, 80G Tax Vault, Settings
-    └── scanner/                    // Green Lens: Multi-photo capture, Vertex AI plant ID, PostGIS 5m dedupe
+├── main.dart          Start of the app
+├── core/              Shared code
+│   ├── config/        Server addresses and environments (api_config.dart)
+│   ├── constants/     Colours and asset names
+│   ├── router/        Routes and access rules
+│   ├── services/      API client, payments, push, location, connectivity, updates
+│   ├── theme/         App theme
+│   ├── utils/         Image and route helpers
+│   └── widgets/       Shared buttons, camera, video, loading placeholders
+└── features/
+    ├── action_hub/    Drives, campaigns, check-in, site suggestions
+    ├── auth/          Sign-in and profile completion
+    ├── directory/     Tree encyclopedia
+    ├── home/          Home, stories, blogs, notifications
+    ├── legal/         Consent and policy updates
+    ├── map/           Eco Garden map
+    ├── navigation/    Bottom bar and tab shell
+    ├── profile/       Profile, leaderboard, badges, certificates, settings, tax vault
+    └── scanner/       Tree scanner
 ```
 
----
+Most features use the same subfolders: `models` (data shapes), `data` (server calls), `providers` (state), `pages` (screens) and `widgets` (parts of screens).
 
-## 3. Modular Feature Structure
+## 3. Brand colours
 
-Every folder inside `features/` adheres to a strict separation of concerns:
+Defined in `lib/core/constants/app_colors.dart`.
 
-- `models/`: Immutable Dart data classes with explicit `.fromJson()` / `.toJson()` serialization.
-- `data/`: Repositories responsible for executing network calls via `ApiClient` and mapping responses.
-- `providers/`: Riverpod providers (`FutureProvider`, `NotifierProvider`, `AsyncNotifierProvider`) bridging business logic with reactive UI.
-- `pages/`: Full-screen widgets bound to GoRouter routes.
-- `widgets/`: Local UI components specific to that feature (e.g., `promo_banner_carousel.dart` in `home/`, `scan_result_sheet.dart` in `scanner/`).
+| Name | Colour | Name | Colour |
+|---|---|---|---|
+| `primaryBlue` | `#3B54A6` | `forestGreen` | `#384E40` |
+| `primaryYellow` | `#E8B84B` | `terracotta` | `#DE977B` |
+| `primaryGreen` | `#2E5A36` | `slateBlue` | `#6F7DA2` |
+| `backgroundCream` | `#F7FAF7` | `sageGreen` | `#8EA8A7` |
+| `textDark` | `#1B2B20` | | |
 
----
+## 4. Choosing a server
 
-## 4. Architectural Patterns & Core Infrastructure
+> **Careful:** a plain `flutter run` uses the **production** server and real data.
 
-### 1. State Management (Riverpod 2.x)
-- **Declarative & Reactive:** Eliminates mutable global state. Providers automatically dispose of resources when unneeded.
-- **AsyncValue Pattern:** UI widgets handle `.when(data:, loading:, error:)` cleanly without raw `setState` cascades.
-- **Optimistic UI:** Preference toggles (e.g. email notification toggles) update the UI immediately and roll back only upon server failure.
+| Goal | Command |
+|---|---|
+| Production (default) | `flutter run` |
+| Staging | `flutter run --dart-define=ENV=staging` |
+| Your computer | `flutter run --dart-define=ENV=local` |
+| Your computer, over Wi-Fi | add `--dart-define=API_HOST=<your-computer-ip>` |
+| A specific address | `--dart-define=BASE_URL=https://…` |
 
-### 2. Navigation & Routing (GoRouter)
-- `StatefulShellRoute` hosts the primary tabs (`/home`, `/action-hub`, `/directory`, `/profile`). The branch container animates the individual navigators while preserving their scroll positions and form state.
-- **Smart Redirect Guard:** Intercepts route transitions:
-  - Unauthenticated users $\to$ `/login`
-  - Authenticated "ghost" users without names $\to$ `/complete-profile`
-  - Fully authenticated users $\to$ `/home` (preventing access back to auth routes)
-  - Public exemptions for `/splash`, `/terms`, `/privacy`, and `/no-internet`.
+For a USB-connected Android phone, first run `adb reverse tcp:8000 tcp:8000`. For the Android emulator, use `--dart-define=API_HOST=10.0.2.2`.
 
-### 3. Build-Time Environment Selection (`ApiConfig`)
-- Set `--dart-define=ENV=local|staging|production` when building the app. All builds default to the production Cloud Run server.
-- For local development, desktop/web builds use `127.0.0.1`. Android uses `127.0.0.1` through `adb reverse tcp:8000 tcp:8000` and iOS uses the configured Wi-Fi host. Override the host with `--dart-define=API_HOST=...`, or the entire endpoint with `--dart-define=BASE_URL=...`.
-- The connectivity service can fall back to the configured endpoint's `/health` route.
+Debug and profile builds can also switch server inside Settings. Store builds always use the server chosen when they were built, and they block unencrypted HTTP.
 
-### 4. Resilient HTTP Client (`ApiClient`)
-- Centralized `ApiClient` wraps `package:http`.
-- **Automatic Auth Injection:** Reads the active Supabase JWT session and attaches `Authorization: Bearer <token>`.
-- **Intelligent Error Handling:** Parses FastAPI error envelopes (`{"detail": ...}`) and maps HTTP status codes (401, 403, 404, 409, 429, 500) into human-friendly messages.
-- **Multipart Uploads:** Supports binary and multi-image uploads with automatic MIME-type resolution for mobile cameras.
+## 5. How the app talks to the server
 
-### 5. Media & High-Performance Video (`media_kit`)
-- Videos in campaigns and banners are powered by `media_kit` (using the native `libmpv` C++ backend), avoiding Android `SurfaceTexture` slanting glitches.
+- `ApiClient` adds the session, refreshes it when needed, uploads files and turns server errors into readable messages.
+- `401` means sign in again, `409` a conflict, `422` invalid input and `429` too many requests.
+- Loading states use grey placeholders. Failures show a retry option, and a lost connection opens the offline page.
 
-### 6. Fail-Soft UI & Skeleton Loading
-- Eliminates jarring circular progress spinners in favor of layout-accurate skeleton placeholders (`core/widgets/skeletons.dart`).
-- When network connections hitch or timeout, the app displays user-friendly retry banners or seamlessly routes to `NoInternetPage`.
+## 6. iPhone
+
+The project is set up for iPhone only (not iPad), iOS 15 or later. Building and testing needs a Mac with Xcode.

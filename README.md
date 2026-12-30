@@ -1,31 +1,34 @@
-# BlueDot Flutter Mobile Client 📱
+# BlueDot Mobile App 📱
 
-This repository contains the Flutter mobile application codebase for the BlueDot Foundation environmental movement. It features **The Green Lens** (AI-powered botanical identifier), the **Eco Garden Map** (geospatial markers), **Boarding Pass Event Tickets**, **Botanical Encyclopedia**, and the **80G Tax Vault**.
+The Flutter app (Android and iPhone) for the BlueDot environmental movement. Members scan trees with **Green Lens**, explore the **Eco Garden map**, join **drives**, browse the **tree directory**, donate, and earn points and certificates.
 
----
+## 📖 Documentation
 
-## 📖 Feature & Technical Documentation
+**Start with [documents/00_overview.md](documents/00_overview.md).** Every page begins with a plain-language summary, so you do not need to be a developer.
 
-The mobile client maintains a comprehensive documentation suite inside the **[`documents/`](documents/)** directory:
-
-| Document | Feature Scope |
+| Page | Topic |
 |---|---|
-| [00_overview.md](documents/00_overview.md) | **Master Index & Architecture Overview** |
-| [01_auth.md](documents/01_auth.md) | **Supabase OTP Authentication, MSG91 DLT Hook & Complete Profile Flow** |
-| [02_home.md](documents/02_home.md) | **Home Feed Dashboard, Promo Banners & Educational Blogs** |
-| [03_scanner_green_lens.md](documents/03_scanner_green_lens.md) | **The Green Lens: Vertex AI Plant ID & 5m PostGIS Proximity Deduplication** |
-| [04_eco_garden_map.md](documents/04_eco_garden_map.md) | **Eco Garden Map, GPS Live "Blue Dot" & Bangalore Bounding-Box Viewport** |
-| [05_profile.md](documents/05_profile.md) | **User Account, Impact Stats, Settings, Notification Toggles & 80G Tax Vault** |
-| [06_leaderboard.md](documents/06_leaderboard.md) | **Leaderboard: Redis Caching, PostgreSQL RANK() & Infinite Scroll Pagination** |
-| [07_action_hub_events.md](documents/07_action_hub_events.md) | **Action Hub: Drives, RSVPs, Volunteering, QR Check-ins & Crowdsourced Sites** |
-| [08_directory.md](documents/08_directory.md) | **Botanical Directory: Multi-Field Search & Species Encyclopedia** |
-| [09_navigation.md](documents/09_navigation.md) | **Navigation: StatefulShellRoute, Custom CurvedNavBar & GoRouter Guards** |
-| [10_database_schema_trees.md](documents/10_database_schema_trees.md) | **Database Schema: PostGIS Spatial Queries, Allocations & Species Relations** |
-| [11_app_architecture_and_directory.md](documents/11_app_architecture_and_directory.md) | **Architecture Blueprint: Modular Feature-First Structure & Networking** |
-| [12_legal_and_compliance.md](documents/12_legal_and_compliance.md) | **Legal & DPDP Compliance: Document Caching, Affirmative Consent & Privacy** |
+| [00](documents/00_overview.md) | Start here: which page to read, points, word list |
+| [01](documents/01_auth.md) | Sign-in and first-time profile |
+| [02](documents/02_home.md) | Home screen |
+| [03](documents/03_scanner_green_lens.md) | Green Lens tree scanner |
+| [04](documents/04_eco_garden_map.md) | Eco Garden map |
+| [05](documents/05_profile.md) | Profile and settings |
+| [06](documents/06_leaderboard.md) | Leaderboard |
+| [07](documents/07_action_hub_events.md) | Drives, volunteering, site suggestions, donations |
+| [08](documents/08_directory.md) | Tree directory |
+| [09](documents/09_navigation.md) | Navigation and screens |
+| [10](documents/10_database_schema_trees.md) | How tree data is stored |
+| [11](documents/11_app_architecture_and_directory.md) | App structure |
+| [12](documents/12_legal_and_compliance.md) | Legal and privacy |
+| [13](documents/13_cashfree_payment_gateway.md) | Payments |
+| [14](documents/14_section_80g_statutory_compliance.md) | 80G receipts and Form 10BD |
+| [15](documents/15_transactional_donation_alerts.md) | Donation alerts |
 
-> [!TIP]
-> For backend API specifications and database triggers, also check the backend **[Documentation Hub](../bluedot_apis/Documentation/README.md)**.
+Server, deployment and security documents are in the private API repository: [API documentation](https://github.com/Thirdeyecreative/bluedot_apis/blob/main/Documentation/README.md). A "404" there means your GitHub account has not been given access.
+
+> [!WARNING]
+> This repository is **public**. Never commit passwords, keys, tokens, test codes or donor details.
 
 ---
 
@@ -43,7 +46,7 @@ The mobile client maintains a comprehensive documentation suite inside the **[`d
 
 A normal `flutter run` connects to the production Cloud Run server. To use a local backend explicitly, run `flutter run --dart-define=ENV=local`. Android local builds use `127.0.0.1:8000`. With an Android phone connected over USB, run `adb reverse tcp:8000 tcp:8000` before launching Flutter. For the Android emulator without USB forwarding, pass `--dart-define=API_HOST=10.0.2.2`.
 
-Local iOS builds use the API server's current Wi-Fi address (`192.168.1.11:8000`). To use another Wi-Fi address on either platform, pass `--dart-define=API_HOST=<your-machine-ip>`. Select a backend at build time with `--dart-define=ENV=local|staging|production`.
+Local iPhone builds need your computer's Wi-Fi address. On either platform, pass `--dart-define=API_HOST=<your-machine-ip>`. Select a backend at build time with `--dart-define=ENV=local|staging|production`.
 
 ## 📦 Release builds
 

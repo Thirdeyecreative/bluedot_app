@@ -1,56 +1,63 @@
-# BlueDot App — Documentation Index
+# BlueDot App: Start Here
 
-**Current State & Architecture Reference**  
-**Last Audited & Updated:** 2026-11-04  
-**Codebase:** `bluedot_app/` (Flutter Mobile Client) + `bluedot_apis/` (FastAPI / PostgreSQL / Supabase)  
+**Last checked against the code:** 2026-12-30 (app version 1.0.0+3)
+
+BlueDot is a mobile app that helps people look after nature. With it you can identify trees with your camera, see trees on a map, join plantation drives, donate, and earn points and certificates.
+
+This folder explains every part of the app. **Each page opens with an "In short" section in plain language.** The technical detail comes after it, so stop reading wherever you like.
 
 ---
 
-## 1. Feature Documentation Summary
+## 1. Which page do I need?
 
-Every feature in the application has been verified against the live source code and real backend API integrations:
-
-| File | Feature | Live Backend Integration Status |
+| Page | What it explains | Useful for |
 |---|---|---|
-| [01_auth.md](01_auth.md) | **Auth, OTP & Splash** | **100% Real Backend.** Supabase Auth OTP + signed API SMS hook (Indi.biz, ONEBLU DLT) + FastAPI `GET/PUT /api/v1/app/profile` profile management. Reviewer test number `+919999999999` (OTP configured in Supabase). |
-| [02_home.md](02_home.md) | **Home Feed & Dashboard** | **100% Real Backend.** Aggregated `GET /api/v1/app/home-feed` endpoint powering banners, upcoming drives, active campaigns, and published blogs. Dedicated `/home/blogs` list and `/home/blog/:slug` readers. |
-| [03_scanner_green_lens.md](03_scanner_green_lens.md) | **Green Lens AI Scanner** | **100% Real Backend.** Multi-photo in-app camera, `POST /api/v1/app/tags/scan` with Vertex AI / PlantNet, 5-meter PostGIS proximity deduplication (+50 new tag / +15 verified match), auto-publish for confidence $\ge 70\%$, and `GET /api/v1/app/tags/history`. |
-| [04_eco_garden_map.md](04_eco_garden_map.md) | **Eco Garden Map** | **100% Real Backend.** Bounding-box PostGIS query (`GET /api/v1/app/tags/map`) displaying community-wide trees, dynamic live GPS "Blue Dot", Bangalore center fallback, manual refresh with skeleton loader, and live personal vs. community stats. |
-| [05_profile.md](05_profile.md) | **Profile & Settings** | **100% Real Backend.** `GET/PUT /api/v1/app/profile`, avatar upload via CDN, dynamic level titles & XP progress, volunteer certificates (`GET /api/v1/app/profile/certificates`), 80G Tax Vault for donation receipts, push/email notification sync, and runtime environment switching. |
-| [06_leaderboard.md](06_leaderboard.md) | **Leaderboard** | **100% Real Backend.** `GET /api/v1/app/leaderboard` with PostgreSQL `RANK()` window function, Redis caching, infinite-scroll pagination (page size: 30), top-3 podium blocks, and sticky current-user rank banner with overtaking gap. |
-| [07_action_hub_events.md](07_action_hub_events.md) | **Action Hub, Events & Campaigns** | **100% Real Backend.** `GET /api/v1/app/events`, RSVP (`POST/DELETE /events/:id/rsvp`), Volunteering (`POST/DELETE /events/:id/volunteer`), QR-token check-in (`POST /events/checkin`), manual checkout, site suggestions with GPS (`POST /suggestions`), and campaign donations with 80G receipt generation (`POST /donations`). |
-| [08_directory.md](08_directory.md) | **Botanical Directory** | **100% Real Backend.** `GET /api/v1/app/directory` public encyclopedia, multi-field server-side ILIKE search (local name, scientific name, family, native region), unpaginated 500-item search responses, smooth limit-30 pagination for browsing, and species detail reader. |
-| [09_navigation.md](09_navigation.md) | **Navigation & App Shell** | `StatefulShellRoute` with four persistent branches and animated tab transitions, a floating `CapsuleNavBar`, Android back handling, and profile-aware redirect guards. |
-| [10_database_schema_trees.md](10_database_schema_trees.md) | **Database Schema (Trees & Operations)** | **100% Real Backend.** Comprehensive entity-relationship diagram, PostGIS spatial geometries (`POINT`, `POLYGON`), PostGIS `ST_DWithin` deduplication, and single-source-of-truth `tree_species` encyclopedia with JSONB fun facts. |
-| [11_app_architecture_and_directory.md](11_app_architecture_and_directory.md) | **App Architecture & Directory** | Modular feature-first architecture, Riverpod state management, GoRouter routing, `media_kit` native C++ video engine, and skeleton loaders. |
-| [12_legal_and_compliance.md](12_legal_and_compliance.md) | **Legal & Privacy Compliance** | **100% Real Backend.** Dynamic markdown document rendering for Terms and Privacy, affirmative consent recording on login, retroactive `PolicyUpdateSheet` for policy updates, and GDPR/DPDP data export & deletion requests (`POST /api/v1/app/legal/privacy-request`). |
-| [13_cashfree_payment_gateway.md](13_cashfree_payment_gateway.md) | **Cashfree Payment Gateway** | **In Progress.** Zero-trust client-server-gateway architecture, Cashfree PG v2023-08-01, ACID atomic transactions, CAP theorem (CP prioritized), HMAC-SHA256 webhooks, UPI Intent SDK checkout, and automated refunds. |
+| [01 Sign-in](01_auth.md) | Phone number, OTP and first-time profile | Everyone |
+| [02 Home](02_home.md) | What each part of the Home screen shows | Everyone |
+| [03 Green Lens scanner](03_scanner_green_lens.md) | How tree scanning works and what earns points | Everyone |
+| [04 Eco Garden map](04_eco_garden_map.md) | The tree map and its privacy rules | Everyone |
+| [05 Profile and settings](05_profile.md) | Points, levels, badges, certificates, tax vault, settings | Everyone |
+| [06 Leaderboard](06_leaderboard.md) | How rankings work | Everyone |
+| [07 Action Hub](07_action_hub_events.md) | Drives, volunteering, check-in, site suggestions, donations | Everyone |
+| [08 Tree directory](08_directory.md) | The tree encyclopedia | Everyone |
+| [09 Navigation](09_navigation.md) | Every screen and its address inside the app | Designers, testers, developers |
+| [10 Tree data](10_database_schema_trees.md) | How trees and species are stored | Developers |
+| [11 App structure](11_app_architecture_and_directory.md) | Folders, libraries, environments | Developers |
+| [12 Legal and privacy](12_legal_and_compliance.md) | Terms, consent, data requests | Everyone |
+| [13 Payments](13_cashfree_payment_gateway.md) | How a donation is paid and confirmed | Finance, support, developers |
+| [14 80G receipts](14_section_80g_statutory_compliance.md) | Tax receipts and Form 10BD | Finance, donors |
+| [15 Donation alerts](15_transactional_donation_alerts.md) | Push, SMS and email after a donation | Support, developers |
 
----
+## 2. Points at a glance
 
-## 2. Core Infrastructure & Networking Summary
+| Action | Points (XP) |
+|---|---|
+| Tag a tree whose species is already in the directory | 50 |
+| Tag a tree whose species is new to the directory | 25 |
+| Scan a tree that is already tagged at that spot (within 8 m) | 0 |
+| Check in at an event | 10 |
+| Check out as a volunteer who qualifies for a certificate | 30, plus 20 per eligible hour |
+| Suggest a site | 5, plus 20 if it is approved |
+| Donate | 100, plus 1 for every ₹10 |
 
-### State Management (Riverpod 2.x)
-- Providers are organized cleanly per feature (`auth_provider.dart`, `home_provider.dart`, `scanner_provider.dart`, `leaderboard_provider.dart`, `action_provider.dart`, `directory_provider.dart`).
-- Asynchronous states are managed cleanly via `FutureProvider`, `NotifierProvider`, and `AsyncNotifierProvider` without mutable global state.
+## 3. Words used in these pages
 
-### Routing & Navigation (GoRouter 14.x)
-- Configured in `lib/core/router/app_router.dart`.
-- Root navigator hosts non-shell pages (`/splash`, `/login`, `/otp`, `/complete-profile`, `/terms`, `/privacy`, `/no-internet`, `/scanner`, `/map`, `/notifications`).
-- `StatefulShellRoute` hosts persistent bottom-bar branches:
-  - Branch 0: `/home` (with `/home/blogs` and `/home/blog/:slug`)
-  - Branch 1: `/action-hub` (with `/action-hub/campaign/:id`, `/action-hub/event/:id`, `/action-hub/event/:id/checkin`, `/action-hub/suggest-site`)
-  - Branch 2: `/directory` (with `/directory/species/:id`)
-  - Branch 3: `/profile` (with `/profile/badges`, `/profile/leaderboard`, `/profile/certificates`, `/profile/settings`)
+| Word | Meaning |
+|---|---|
+| **XP / impact points** | Points earned for actions in the app |
+| **Tag** | A tree you scanned that was saved on the map |
+| **Species** | A kind of tree, for example Neem |
+| **Drive** | A plantation or clean-up event |
+| **OTP** | The one-time code sent by SMS when you sign in |
+| **80G receipt** | A receipt an eligible donor can use for an Indian income-tax deduction |
+| **PAN** | Indian tax identity number, needed only for an 80G receipt |
+| **API / server** | The BlueDot computer system the app talks to |
+| **Endpoint** | One address on the server, such as `/api/v1/app/events` |
+| **Provider** | A piece of app code that holds data for screens (Riverpod) |
 
-### API Configuration (`ApiConfig`)
-- All builds default to the production Cloud Run server.
-- Use `--dart-define=ENV=production|staging|local` to select an environment at build time, or `--dart-define=BASE_URL=...` to set a specific endpoint.
-- Local Android builds use `127.0.0.1:8000` through `adb reverse tcp:8000 tcp:8000`. Local iOS builds use the developer machine's Wi-Fi address. Use `--dart-define=API_HOST=...` to override the local host.
-- The connectivity monitor can use the configured backend's `/health` endpoint as a fallback when DNS resolution fails.
+## 4. Rules for editing these pages
 
-### HTTP Client (`ApiClient`)
-- Centralized wrapper in `lib/core/services/api_client.dart`.
-- Injects Supabase JWT bearer tokens automatically on all authenticated requests.
-- Converts FastAPI error payloads (`{"detail": ...}`) into user-friendly localized messages.
-- Manages multipart file uploads with image MIME-type correction.
+- **This repository is public.** Never add passwords, keys, tokens, test codes, real donor details, server project names or known security weaknesses.
+- Server, deployment and security documents live in the private API repository: [API documentation](https://github.com/Thirdeyecreative/bluedot_apis/blob/main/Documentation/README.md). You need access to that repository, otherwise GitHub shows "404".
+- Link to files inside this repository with relative links. Link to other repositories with full `https://github.com/...` addresses. Never use `file:///C:/...` links, because they open only on one computer.
+- Change the "Last checked" date only after comparing the page with the code.
