@@ -1,6 +1,6 @@
 name: bluedot_app
 description: "BlueDot - Turn Climate Action into a Movement"
-publish_to: 'none'
+publish_to: "none"
 
 version: 1.0.0+3
 
@@ -38,7 +38,7 @@ dependencies:
 
   # QR Code
   qr_flutter: ^4.1.0
-  mobile_scanner: ^5.0.0
+  mobile_scanner: ^7.0.0
 
   # Networking
   html: ^0.15.7
@@ -98,7 +98,8 @@ flutter:
 
 flutter_launcher_icons:
   android: "ic_launcher"
-  ios: false
+  ios: true
+  remove_alpha_ios: true
   image_path: "tool/launcher_icon/bluedot_icon_blue_legacy.png"
   adaptive_icon_background: "#F4EBD6"
   adaptive_icon_foreground: "tool/launcher_icon/bluedot_icon_blue_adaptive.png"
