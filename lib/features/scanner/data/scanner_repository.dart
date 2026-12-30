@@ -35,19 +35,49 @@ class ScannerRepository {
   final ApiClient _api;
   ScannerRepository(this._api);
 
+  Future<ScanResult> identifyTree({required List<File> images}) async {
+    final endpoint = ApiConfig.scan.replaceFirst('/scan', '/identify');
+    final json = await _api.multipartPost(
+      endpoint,
+      fields: const {},
+      files: images,
+      fileField: 'images',
+      timeout: const Duration(seconds: 60),
+    );
+    return ScanResult.fromJson(json as Map<String, dynamic>);
+  }
+
   Future<ScanResult> scanTree({
     required List<File> images,
     required Position location,
+    String? notes,
+    double? heightM,
+    double? girthCm,
+    String? healthStatus,
   }) async {
+    final fields = <String, String>{
+      'lat': location.latitude.toString(),
+      'lng': location.longitude.toString(),
+      for (final entry in locationEvidence(location).entries)
+        if (entry.key != 'latitude' && entry.key != 'longitude')
+          entry.key: entry.value.toString(),
+    };
+    if (notes != null && notes.trim().isNotEmpty) {
+      fields['notes'] = notes.trim();
+    }
+    if (heightM != null && heightM > 0) {
+      fields['height_m'] = heightM.toString();
+    }
+    if (girthCm != null && girthCm > 0) {
+      fields['girth_cm'] = girthCm.toString();
+    }
+    if (healthStatus != null && healthStatus.trim().isNotEmpty) {
+      fields['health_status'] = healthStatus.trim();
+    }
+
     final json = await _api.multipartPost(
       ApiConfig.scan,
-      fields: {
-        'lat': location.latitude.toString(),
-        'lng': location.longitude.toString(),
-        for (final entry in locationEvidence(location).entries)
-          if (entry.key != 'latitude' && entry.key != 'longitude')
-            entry.key: entry.value.toString(),
-      },
+      fields: fields,
       files: images,
       fileField: 'images',
       // Multiple full-res photo uploads plus AI identification (with a
@@ -56,6 +86,33 @@ class ScannerRepository {
       timeout: const Duration(seconds: 75),
     );
     return ScanResult.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<Map<String, dynamic>> reportObservation({
+    required String treeId,
+    required String reportedCondition,
+    required Position location,
+    required List<File> images,
+    String? notes,
+  }) async {
+    final fields = <String, String>{
+      'reported_condition': reportedCondition,
+      'lat': location.latitude.toString(),
+      'lng': location.longitude.toString(),
+      'mocked': location.isMocked.toString(),
+    };
+    if (notes != null && notes.trim().isNotEmpty) {
+      fields['notes'] = notes.trim();
+    }
+    final endpoint = ApiConfig.scan.replaceFirst('/scan', '/$treeId/observations');
+    final json = await _api.multipartPost(
+      endpoint,
+      fields: fields,
+      files: images,
+      fileField: 'images',
+      timeout: const Duration(seconds: 60),
+    );
+    return json as Map<String, dynamic>;
   }
 
   Future<ScanHistoryPage> fetchHistory({required int skip}) async {
@@ -79,6 +136,8 @@ class ScannerRepository {
     double? maxLat,
     double? maxLng,
     String? userId,
+    String? speciesId,
+    bool mineOnly = false,
   }) async {
     final queryParams = <String, String>{};
     if (minLat != null && minLng != null && maxLat != null && maxLng != null) {
@@ -89,6 +148,12 @@ class ScannerRepository {
     }
     if (userId != null && userId.isNotEmpty) {
       queryParams['user_id'] = userId;
+    }
+    if (speciesId != null && speciesId.isNotEmpty) {
+      queryParams['species_id'] = speciesId;
+    }
+    if (mineOnly) {
+      queryParams['mine_only'] = 'true';
     }
 
     // The session (when signed in) lets the API mark the caller's own trees;
@@ -131,5 +196,14 @@ class ScannerRepository {
       maxLng: maxLng,
     );
     return result.trees;
+  }
+
+  Future<List<PlantationSiteSummary>> fetchPlantationSites() async {
+    final endpoint = ApiConfig.scan.replaceFirst('/scan', '/sites');
+    final json = await _api.get(endpoint) as Map<String, dynamic>;
+    final data = json['data'] as List<dynamic>? ?? [];
+    return data
+        .map((e) => PlantationSiteSummary.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }

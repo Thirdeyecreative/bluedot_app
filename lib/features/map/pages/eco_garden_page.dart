@@ -41,6 +41,9 @@ class _EcoGardenPageState extends ConsumerState<EcoGardenPage> {
 
   int? _selectedMarkerIndex;
   bool _showTrees = true;
+  bool _mineOnly = false;
+  String? _selectedSpeciesId;
+  String? _selectedSpeciesName;
   LatLng? _myLocation;
   bool _locationResolved = false;
   bool _isFetchingTrees = false;
@@ -112,10 +115,20 @@ class _EcoGardenPageState extends ConsumerState<EcoGardenPage> {
 
   /// Queries the backend PostGIS API for trees within a bounding box centered at [center],
   /// while also updating the whole platform tree count and the user's total tagged count.
-  Future<void> _fetchTreesAround(LatLng center, {double radiusDegrees = 0.035}) async {
+  Future<void> _fetchTreesAround(
+    LatLng center, {
+    double radiusDegrees = 0.035,
+    bool resetCache = false,
+  }) async {
     _lastQueriedCenter = center;
     if (!mounted) return;
-    setState(() => _isFetchingTrees = true);
+    setState(() {
+      _isFetchingTrees = true;
+      if (resetCache) {
+        _treesMap.clear();
+        _selectedMarkerIndex = null;
+      }
+    });
 
     try {
       final currentUser = ref.read(currentUserProvider);
@@ -125,6 +138,8 @@ class _EcoGardenPageState extends ConsumerState<EcoGardenPage> {
             maxLat: center.latitude + radiusDegrees,
             maxLng: center.longitude + radiusDegrees,
             userId: currentUser?.id,
+            speciesId: _selectedSpeciesId,
+            mineOnly: _mineOnly,
           );
 
       if (mounted) {
@@ -482,6 +497,30 @@ class _EcoGardenPageState extends ConsumerState<EcoGardenPage> {
                     active: _showTrees,
                     onTap: () => setState(() => _showTrees = !_showTrees),
                   ),
+                  const SizedBox(height: 8),
+                  _LayerToggle(
+                    icon: Icons.person_pin_circle_rounded,
+                    label: 'My Trees',
+                    active: _mineOnly,
+                    onTap: () {
+                      setState(() => _mineOnly = !_mineOnly);
+                      _fetchTreesAround(_mapController.camera.center, resetCache: true);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _LayerToggle(
+                    icon: Icons.filter_alt_rounded,
+                    label: _selectedSpeciesName ?? 'Species',
+                    active: _selectedSpeciesId != null,
+                    onTap: _openSpeciesFilterSheet,
+                  ),
+                  const SizedBox(height: 8),
+                  _LayerToggle(
+                    icon: Icons.park_rounded,
+                    label: 'Sites',
+                    active: false,
+                    onTap: _openPlantationSitesSheet,
+                  ),
                   const SizedBox(height: 10),
                   _MapButton(
                     icon: Icons.refresh_rounded,
@@ -560,6 +599,162 @@ class _EcoGardenPageState extends ConsumerState<EcoGardenPage> {
               ).animate().fadeIn(duration: 200.ms).slideY(begin: 0.15, end: 0),
             ),
         ],
+      ),
+    );
+  }
+
+  void _openSpeciesFilterSheet() {
+    final speciesOptions = <String, String>{};
+    for (final t in _trees) {
+      final sp = t.species;
+      if (sp != null && sp.id.isNotEmpty) {
+        speciesOptions[sp.id] = sp.localName.isNotEmpty ? sp.localName : sp.scientificName;
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.backgroundCream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Filter Map by Species',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textDark),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                title: const Text('All Species'),
+                trailing: _selectedSpeciesId == null ? const Icon(Icons.check, color: AppColors.primaryBlue) : null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _selectedSpeciesId = null;
+                    _selectedSpeciesName = null;
+                  });
+                  _fetchTreesAround(_mapController.camera.center, resetCache: true);
+                },
+              ),
+              if (speciesOptions.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Pan or refresh the map to load nearby species.', style: TextStyle(color: AppColors.textMedium)),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: speciesOptions.entries.map((entry) {
+                      final selected = _selectedSpeciesId == entry.key;
+                      return ListTile(
+                        title: Text(entry.value),
+                        trailing: selected ? const Icon(Icons.check, color: AppColors.primaryBlue) : null,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          setState(() {
+                            _selectedSpeciesId = entry.key;
+                            _selectedSpeciesName = entry.value;
+                          });
+                          _fetchTreesAround(_mapController.camera.center, resetCache: true);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPlantationSitesSheet() async {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.backgroundCream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Plantation Sites Directory',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textDark),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Tap any site to jump to its location on the map.',
+                style: TextStyle(fontSize: 12, color: AppColors.textMedium),
+              ),
+              const SizedBox(height: 12),
+              FutureBuilder<List<PlantationSiteSummary>>(
+                future: ref.read(scannerRepositoryProvider).fetchPlantationSites(),
+                builder: (_, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snap.hasError) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('Could not load plantation sites.'),
+                    );
+                  }
+                  final sites = snap.data ?? const [];
+                  if (sites.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('No plantation sites available yet.'),
+                    );
+                  }
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 320),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: sites.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (_, idx) {
+                        final site = sites[idx];
+                        return ListTile(
+                          leading: const CircleAvatar(
+                            backgroundColor: AppColors.softBluePill,
+                            child: Icon(Icons.park_rounded, color: AppColors.forestGreen, size: 20),
+                          ),
+                          title: Text(site.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text('${site.totalTreesPlanted} trees planted'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            if (site.lat != null && site.lng != null) {
+                              final target = LatLng(site.lat!, site.lng!);
+                              _mapController.move(target, 15.5);
+                              _fetchTreesAround(target, resetCache: true);
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

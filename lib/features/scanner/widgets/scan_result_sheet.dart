@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../models/scan_result_model.dart';
+import 'report_tree_condition_sheet.dart';
 import 'scan_shared_widgets.dart';
 import '../../../core/utils/image_cache_size.dart';
 
@@ -226,6 +227,30 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
                           ),
                       ],
                     ).animate().fadeIn(delay: 250.ms),
+                    if (pn?.estimatedTreeAgeYears != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.borderLight),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.timeline_rounded, color: AppColors.slateBlue, size: 18),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Est. Tree Age: ~${pn!.estimatedTreeAgeYears!.round()} yrs (AI-estimated; may not be accurate)',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
 
                   const SizedBox(height: 20),
@@ -287,6 +312,30 @@ class _ScanResultSheetState extends State<ScanResultSheet> {
                     ),
                   ],
                   const SizedBox(height: 28),
+
+                  if (!result.isNewTag && result.treeId.isNotEmpty) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: AppColors.backgroundCream,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                            ),
+                            builder: (_) => ReportTreeConditionSheet(treeId: result.treeId),
+                          );
+                        },
+                        icon: const Icon(Icons.report_problem_outlined, size: 18),
+                        label: const Text('Report Condition / Damage'),
+                        style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
 
                   // ── CTA button ─────────────────────────────────────────
                   SizedBox(

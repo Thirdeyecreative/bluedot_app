@@ -89,12 +89,14 @@ class PlantNetData {
   final String? commonName;
   final double? score;
   final String? family;
+  final double? estimatedTreeAgeYears;
 
   const PlantNetData({
     this.scientificName,
     this.commonName,
     this.score,
     this.family,
+    this.estimatedTreeAgeYears,
   });
 
   factory PlantNetData.fromJson(Map<String, dynamic> json) {
@@ -109,6 +111,9 @@ class PlantNetData {
     final common = (commonNames != null && commonNames.isNotEmpty)
         ? commonNames.first as String?
         : (top['common_name'] as String?);
+    final rawAge =
+        (json['ai_estimated_tree_age_years'] as num?)?.toDouble() ??
+        (top['estimated_tree_age_years'] as num?)?.toDouble();
 
     return PlantNetData(
       scientificName: (species?['scientificNameWithoutAuthor'] as String?) ??
@@ -117,8 +122,34 @@ class PlantNetData {
       score: (top['score'] as num?)?.toDouble(),
       family: (species?['family'] as Map<String, dynamic>?)?['scientificNameWithoutAuthor'] as String? ??
           (top['family'] as String?),
+      estimatedTreeAgeYears: (rawAge != null && rawAge > 0) ? rawAge : null,
     );
   }
+}
+
+class PlantationSiteSummary {
+  final String id;
+  final String name;
+  final int totalTreesPlanted;
+  final double? lat;
+  final double? lng;
+
+  const PlantationSiteSummary({
+    required this.id,
+    required this.name,
+    required this.totalTreesPlanted,
+    this.lat,
+    this.lng,
+  });
+
+  factory PlantationSiteSummary.fromJson(Map<String, dynamic> json) =>
+      PlantationSiteSummary(
+        id: json['id'] as String? ?? '',
+        name: json['name'] as String? ?? 'Unnamed Site',
+        totalTreesPlanted: (json['total_trees_planted'] as num?)?.toInt() ?? 0,
+        lat: (json['lat'] as num?)?.toDouble(),
+        lng: (json['lng'] as num?)?.toDouble(),
+      );
 }
 
 class ScanHistoryItem {
@@ -129,6 +160,8 @@ class ScanHistoryItem {
   final double? lat;
   final double? lng;
   final String? taggedAt;
+  final Map<String, dynamic>? extraDetails;
+  final String? latestCondition;
   final Map<String, dynamic>? plantnetSummary;
   final PlantNetData? plantnetData;
   final SpeciesInfo? species;
@@ -142,6 +175,8 @@ class ScanHistoryItem {
     this.lat,
     this.lng,
     this.taggedAt,
+    this.extraDetails,
+    this.latestCondition,
     this.plantnetSummary,
     this.plantnetData,
     this.species,
@@ -158,6 +193,8 @@ class ScanHistoryItem {
         lat: (json['lat'] as num?)?.toDouble(),
         lng: (json['lng'] as num?)?.toDouble(),
         taggedAt: json['tagged_at'] as String?,
+        extraDetails: json['extra_details'] as Map<String, dynamic>?,
+        latestCondition: json['latest_condition'] as String?,
         plantnetSummary: json['plantnet_data_summary'] as Map<String, dynamic>?,
         plantnetData: json['plantnet_data'] != null
             ? PlantNetData.fromJson(json['plantnet_data'] as Map<String, dynamic>)

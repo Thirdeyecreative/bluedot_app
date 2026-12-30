@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../models/scan_result_model.dart';
+import 'report_tree_condition_sheet.dart';
 import 'scan_shared_widgets.dart';
 import '../../../core/utils/image_cache_size.dart';
 
@@ -21,7 +22,15 @@ class ScanHistoryDetailSheet extends StatelessWidget {
     final displayScientificName = species?.scientificName ?? pn?.scientificName;
     final displayCommonName = species?.localName ?? pn?.commonName;
     final co2 = species?.co2OffsetFactor;
-    final imageUrl = item.imageUrl ?? (item.imageUrls.isNotEmpty ? item.imageUrls.first : null);
+    final gallery = <String>[
+      ...item.imageUrls.where((u) => u.trim().isNotEmpty),
+      if (item.imageUrl != null &&
+          item.imageUrl!.trim().isNotEmpty &&
+          !item.imageUrls.contains(item.imageUrl))
+        item.imageUrl!,
+    ];
+    final extra = item.extraDetails;
+    final condition = item.latestCondition ?? extra?['health_status'] as String?;
 
     // Sized to fit its content rather than forced open to a fixed fraction
     // of the screen -- a DraggableScrollableSheet's minChildSize would leave
@@ -48,12 +57,33 @@ class ScanHistoryDetailSheet extends StatelessWidget {
                 ),
               ),
 
-              if (imageUrl != null)
+              if (gallery.length > 1)
+                SizedBox(
+                  height: 185,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: gallery.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (_, idx) => ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: CachedNetworkImage(
+                        imageUrl: gallery[idx],
+                        height: 185,
+                        width: 210,
+                        fit: BoxFit.cover,
+                        memCacheWidth: coverCacheWidth(context, 210, 185),
+                        placeholder: (_, _) => const AppSkeleton(child: Bone(height: 185, width: 210)),
+                        errorWidget: (_, _, _) => const PlantPlaceholder(),
+                      ),
+                    ),
+                  ),
+                ).animate().fadeIn().slideY(begin: 0.1, end: 0)
+              else if (gallery.isNotEmpty)
                 Center(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(20),
                     child: CachedNetworkImage(
-                      imageUrl: imageUrl,
+                      imageUrl: gallery.first,
                       height: 180,
                       width: 220,
                       fit: BoxFit.cover,
@@ -124,7 +154,99 @@ class ScanHistoryDetailSheet extends StatelessWidget {
                       (species?.isPendingReview ?? false),
                 ).animate().fadeIn(delay: 200.ms),
 
-              const SizedBox(height: 24),
+              if (condition != null || (extra != null && extra.isNotEmpty)) ...[
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Field Details',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textDark),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 6,
+                        children: [
+                          if (condition != null)
+                            Text('Condition: ${condition.toUpperCase()}',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.forestGreen)),
+                          if (extra?['height_m'] != null)
+                            Text('Height: ${extra!['height_m']} m',
+                                style: const TextStyle(fontSize: 12, color: AppColors.textMedium)),
+                          if (extra?['girth_cm'] != null)
+                            Text('Girth: ${extra!['girth_cm']} cm',
+                                style: const TextStyle(fontSize: 12, color: AppColors.textMedium)),
+                        ],
+                      ),
+                      if (extra?['notes'] != null && (extra!['notes'] as String).trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          extra['notes'] as String,
+                          style: const TextStyle(fontSize: 12, color: AppColors.textDark),
+                        ),
+                      ],
+                      if (pn?.estimatedTreeAgeYears != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Est. Tree Age: ~${pn!.estimatedTreeAgeYears!.round()} yrs (AI-estimated; may not be accurate)',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slateBlue),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+
+              if ((extra == null || extra.isEmpty) && condition == null && pn?.estimatedTreeAgeYears != null) ...[
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: Text(
+                    'Est. Tree Age: ~${pn!.estimatedTreeAgeYears!.round()} yrs (AI-estimated; may not be accurate)',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slateBlue),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 16),
+
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: AppColors.backgroundCream,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                      ),
+                      builder: (_) => ReportTreeConditionSheet(treeId: item.id),
+                    );
+                  },
+                  icon: const Icon(Icons.report_problem_outlined, size: 18),
+                  label: const Text('Report Condition / Damage'),
+                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                ),
+              ),
+
+              const SizedBox(height: 18),
 
               Center(
                 child: Text(

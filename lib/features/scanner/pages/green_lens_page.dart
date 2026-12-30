@@ -1,13 +1,15 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/services/foreground_location.dart';
 import '../../../core/constants/app_colors.dart';
 import '../providers/scanner_provider.dart';
 import '../models/scan_result_model.dart';
 import '../widgets/scan_result_sheet.dart';
 import '../widgets/ai_analyzing_overlay.dart';
+import 'tree_identify_review_page.dart';
+import 'walk_to_tree_page.dart';
 import '../../../core/widgets/in_app_camera_page.dart';
 import '../../../core/services/api_client.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -42,21 +44,79 @@ class _GreenLensPageState extends ConsumerState<GreenLensPage> {
       if (mounted) context.pop();
       return;
     }
-    await _runScan(photos);
+
+    // Step 1: Identify the tree immediately from photos while user is still standing back
+    setState(() {
+      _analyzing = true;
+      _backdrop = photos.first;
+    });
+
+    ScanResult preview;
+    try {
+      preview = await ref.read(scanResultProvider.notifier).identify(images: photos);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _analyzing = false);
+      final message = e is ApiException ? e.message : 'Identification failed. Please try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.errorRed),
+      );
+      context.pop();
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _analyzing = false);
+
+    if (preview.isNotIdentified) {
+      await _showResultSheet(preview);
+      if (mounted) context.pop();
+      return;
+    }
+
+    final review = await Navigator.of(context).push<TreeReviewResult>(
+      MaterialPageRoute(
+        builder: (_) => TreeIdentifyReviewPage(photos: photos, preview: preview),
+      ),
+    );
+    if (review == null || !mounted) {
+      if (mounted) context.pop();
+      return;
+    }
+
+    // Step 2: Walk up & touch the tree trunk to lock exact GPS, then save
+    final treeLabel = preview.species?.localName ?? preview.plantnetData?.commonName ?? 'tree';
+    final trunkLocation = await Navigator.of(context).push<Position>(
+      MaterialPageRoute(
+        builder: (_) => WalkToTreePage(photos: photos, treeName: treeLabel),
+      ),
+    );
+    if (trunkLocation == null || !mounted) {
+      if (mounted) context.pop();
+      return;
+    }
+
+    await _runScan(photos, review, trunkLocation);
   }
 
-  Future<void> _runScan(List<File> photos) async {
+  Future<void> _runScan(
+    List<File> photos,
+    TreeReviewResult review,
+    Position location,
+  ) async {
     setState(() {
       _analyzing = true;
       _backdrop = photos.first;
     });
 
     try {
-      final location = await captureForegroundLocation();
-      if (!mounted) return;
       final result = await ref.read(scanResultProvider.notifier).scan(
         images: photos,
         location: location,
+        notes: review.notes,
+        heightM: review.heightM,
+        girthCm: review.girthCm,
+        healthStatus: review.healthStatus,
       );
       if (!mounted) return;
       if (result != null) {

@@ -15,9 +15,30 @@ class ScanResultNotifier extends Notifier<ScanResult?> {
 
   void clear() => state = null;
 
-  Future<ScanResult?> scan({required List<File> images, required Position location}) async {
+  Future<ScanResult> identify({required List<File> images}) async {
     state = null;
-    final result = await ref.read(scannerRepositoryProvider).scanTree(images: images, location: location);
+    final result = await ref.read(scannerRepositoryProvider).identifyTree(images: images);
+    state = result;
+    return result;
+  }
+
+  Future<ScanResult?> scan({
+    required List<File> images,
+    required Position location,
+    String? notes,
+    double? heightM,
+    double? girthCm,
+    String? healthStatus,
+  }) async {
+    state = null;
+    final result = await ref.read(scannerRepositoryProvider).scanTree(
+          images: images,
+          location: location,
+          notes: notes,
+          heightM: heightM,
+          girthCm: girthCm,
+          healthStatus: healthStatus,
+        );
     state = result;
     return result;
   }
