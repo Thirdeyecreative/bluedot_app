@@ -94,6 +94,7 @@ flutter:
     - assets/images/profile/
     - assets/images/badges/
     - assets/images/onboarding/
+    - assets/images/tutorials/green_lens/
     - assets/images/shared/
 
 flutter_launcher_icons:

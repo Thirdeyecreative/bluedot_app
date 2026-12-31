@@ -14,4 +14,11 @@ class AppAssets {
   // Shared
   static const String bluedotSplashLogo = '$_base/shared/bluedot_splash_logo.webp';
   static const String bluedotIcon = '$_base/shared/bluedot_icon.webp';
+
+  // Green Lens Tutorial Reference Photos
+  static const String tutorialFullTree = '$_base/tutorials/green_lens/full_tree.webp';
+  static const String tutorialLeaves = '$_base/tutorials/green_lens/leaves.webp';
+  static const String tutorialTrunkBark = '$_base/tutorials/green_lens/trunk_bark.webp';
+  static const String tutorialFlowersFruits = '$_base/tutorials/green_lens/flowers_fruits.webp';
+  static const String tutorialAdditionalAngle = '$_base/tutorials/green_lens/additional_angle.webp';
 }

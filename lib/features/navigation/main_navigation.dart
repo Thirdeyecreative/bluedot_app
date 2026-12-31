@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/tutorials/tutorial_provider.dart';
 import '../action_hub/providers/action_provider.dart';
 import '../auth/providers/auth_provider.dart';
 import '../home/providers/home_provider.dart';
@@ -128,6 +129,7 @@ class _BlueDotNavBarState extends ConsumerState<_BlueDotNavBar> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     final hasNewAction = ref.watch(hasNewActionProvider);
+    final targets = ref.watch(walkthroughTargetsProvider);
     ref.listen(
       homeFeedProvider.select((feed) => feed.value?.newActionUntil),
       (previous, next) {
@@ -141,6 +143,13 @@ class _BlueDotNavBarState extends ConsumerState<_BlueDotNavBar> {
       currentIndex: widget.currentIndex,
       onTap: widget.onTapNav,
       onCenterTap: () => context.push('/scanner'),
+      centerButtonKey: targets.greenLensKey,
+      itemKeys: [
+        null,
+        targets.actionHubKey,
+        null,
+        targets.profileKey,
+      ],
       backgroundColor: AppColors.primaryBlue,
       activeCapsuleColor: const Color(0xCC26377B),
       activeColor: Colors.white,

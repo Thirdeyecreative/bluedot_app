@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/tutorials/tutorial_provider.dart';
 import '../../home/widgets/home_loading_view.dart';
 import '../providers/auth_provider.dart';
 
@@ -40,6 +41,10 @@ class _SplashPageState extends ConsumerState<SplashPage> {
         _finishSplash(),
       ]);
       final isLoggedIn = results.first as bool;
+      final currentUser = ref.read(currentUserProvider);
+      if (isLoggedIn && currentUser != null) {
+        await ref.read(tutorialServiceProvider).preloadUserState(currentUser.id);
+      }
 
       if (!mounted) return;
       context.go(isLoggedIn ? '/home' : '/login');

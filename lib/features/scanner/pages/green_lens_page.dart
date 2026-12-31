@@ -4,13 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/tutorials/tutorial_provider.dart';
+import '../../../core/tutorials/tutorial_service.dart';
 import '../providers/scanner_provider.dart';
 import '../models/scan_result_model.dart';
 import '../widgets/scan_result_sheet.dart';
 import '../widgets/ai_analyzing_overlay.dart';
+import '../widgets/green_lens_tutorial_sheet.dart';
+import 'guided_capture_page.dart';
 import 'tree_identify_review_page.dart';
 import 'walk_to_tree_page.dart';
-import '../../../core/widgets/in_app_camera_page.dart';
 import '../../../core/services/api_client.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -34,13 +37,39 @@ class _GreenLensPageState extends ConsumerState<GreenLensPage> {
   }
 
   Future<void> _startCapture() async {
-    final photos = await openInAppCamera(
-      context, 
-      maxImages: 5, 
-      title: 'Instant Flora Scanner',
-      instructionText: 'Photograph one tree. Add up to 5 photos of its leaves, bark or shape, then tap Done.',
+    final userId = ref.read(currentUserProvider)?.id ?? '';
+    final tutorialService = ref.read(tutorialServiceProvider);
+    final seenTutorial = await tutorialService.isCompleted(
+      TutorialKeys.greenLensTutorial,
+      userId,
     );
-    if (photos.isEmpty) {
+
+    if (!seenTutorial && mounted) {
+      final coordinator = ref.read(tutorialCoordinatorProvider.notifier);
+      if (coordinator.acquire(TutorialKeys.greenLensTutorial)) {
+        bool? result;
+        try {
+          result = await GreenLensTutorialSheet.show(context);
+        } finally {
+          coordinator.release(TutorialKeys.greenLensTutorial);
+        }
+        await tutorialService.markCompleted(
+          TutorialKeys.greenLensTutorial,
+          userId,
+        );
+        if (!mounted) return;
+        if (result == null) {
+          context.pop();
+          return;
+        }
+      }
+    }
+
+    if (!mounted) return;
+    final photos = await Navigator.of(context).push<List<File>>(
+      MaterialPageRoute(builder: (_) => const GuidedCapturePage()),
+    );
+    if (photos == null || photos.isEmpty) {
       if (mounted) context.pop();
       return;
     }

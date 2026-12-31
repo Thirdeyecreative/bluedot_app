@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/tutorials/spotlight_tutorial.dart';
+import '../../../core/tutorials/tutorial_provider.dart';
+import '../../../core/tutorials/tutorial_service.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../widgets/home_loading_view.dart';
 import '../widgets/stories_swipe_home.dart';
@@ -66,7 +69,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkPolicyConsent();
+      _initPostFrame();
       ref
           .read(pushNotificationServiceProvider)
           .initialize(requestPermission: true);
@@ -131,10 +134,96 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
   }
 
-  Future<void> _checkPolicyConsent() async {
+  Future<void> _initPostFrame() async {
+    final requiresConsent = await _checkPolicyConsent();
+    if (!mounted || requiresConsent) return;
+    await _maybeStartAutoWalkthrough();
+  }
+
+  Future<bool> _checkPolicyConsent() async {
     final status = await ref.read(legalServiceProvider).checkConsentStatus();
     if (status.requiresConsent && mounted) {
       PolicyUpdateSheet.show(context, status.pendingDocuments);
+    }
+    return status.requiresConsent;
+  }
+
+  Future<void> _maybeStartAutoWalkthrough() async {
+    final userId = ref.read(currentUserProvider)?.id ?? '';
+    if (userId.isEmpty) return;
+    final service = ref.read(tutorialServiceProvider);
+    final shouldStart = await service.shouldAutoStartFeatureWalkthrough(userId);
+    if (!shouldStart || !mounted) return;
+
+    if (ref.read(homeFeedProvider).isLoading) {
+      try {
+        await ref.read(homeFeedProvider.future);
+      } catch (_) {}
+      if (!mounted) return;
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 280));
+    if (!mounted) return;
+    await _runWalkthrough(isReplay: false);
+  }
+
+  Future<void> _runWalkthrough({required bool isReplay}) async {
+    if (!mounted) return;
+    final coordinator = ref.read(tutorialCoordinatorProvider.notifier);
+    if (!coordinator.acquire(TutorialKeys.featureWalkthrough)) return;
+
+    try {
+      final targets = ref.read(walkthroughTargetsProvider);
+      final steps = <SpotlightStep>[
+        SpotlightStep(
+          targetKey: targets.greenLensKey,
+          icon: Icons.camera_alt_rounded,
+          title: 'The Green Lens',
+          description:
+              'Tap the center camera button anytime to photograph a tree, get AI species insights, and lock its exact trunk location.',
+          borderRadius: 28,
+          padding: const EdgeInsets.all(6),
+        ),
+        SpotlightStep(
+          targetKey: targets.ecoGardenKey,
+          icon: Icons.map_rounded,
+          title: 'Eco Garden',
+          description:
+              'Open the interactive map to explore geotagged trees near you and track BlueDot plantation sites.',
+          borderRadius: 24,
+          padding: const EdgeInsets.all(4),
+        ),
+        SpotlightStep(
+          targetKey: targets.actionHubKey,
+          icon: Icons.yard_rounded,
+          title: 'Action Hub',
+          description:
+              'Discover plantation drives, RSVP for community events, suggest planting spots, and back environmental campaigns.',
+          borderRadius: 20,
+          padding: const EdgeInsets.all(4),
+        ),
+        SpotlightStep(
+          targetKey: targets.profileKey,
+          icon: Icons.person_rounded,
+          title: 'Your Green Impact',
+          description:
+              'View your Impact Points (XP), conservation badges, tagged trees, and replay guides anytime in Help & Tutorials.',
+          borderRadius: 20,
+          padding: const EdgeInsets.all(4),
+        ),
+      ];
+
+      await SpotlightTutorial.show(context, steps: steps);
+    } finally {
+      coordinator.release(TutorialKeys.featureWalkthrough);
+      if (!isReplay) {
+        final userId = ref.read(currentUserProvider)?.id ?? '';
+        if (userId.isNotEmpty) {
+          final service = ref.read(tutorialServiceProvider);
+          await service.markCompleted(TutorialKeys.featureWalkthrough, userId);
+          await service.clearPendingFeatureWalkthrough(userId);
+        }
+      }
     }
   }
 
@@ -154,6 +243,13 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(walkthroughReplayProvider, (previous, next) {
+      if (next > (previous ?? 0)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _runWalkthrough(isReplay: true);
+        });
+      }
+    });
     final user = ref.watch(currentUserProvider);
     final homeFeedAsync = ref.watch(homeFeedProvider);
     if (_refreshing || homeFeedAsync.isLoading) {
@@ -1460,11 +1556,12 @@ class _HomeHeroCard extends StatelessWidget {
 
 
 
-class _DirectAccessSection extends StatelessWidget {
+class _DirectAccessSection extends ConsumerWidget {
   const _DirectAccessSection();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ecoGardenKey = ref.watch(walkthroughTargetsProvider).ecoGardenKey;
     final shortcutStyle = TextButton.styleFrom(
       foregroundColor: AppColors.forestGreen,
       minimumSize: const Size(0, kMinInteractiveDimension),
@@ -1528,6 +1625,7 @@ class _DirectAccessSection extends StatelessWidget {
                 const SizedBox(height: 20, child: VerticalDivider(width: 1)),
                 Expanded(
                   child: TextButton.icon(
+                    key: ecoGardenKey,
                     style: shortcutStyle,
                     icon: const Icon(Icons.map_rounded, size: 17),
                     label: const Text('Map View', textAlign: TextAlign.center),

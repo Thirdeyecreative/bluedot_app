@@ -5,6 +5,7 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/tutorials/tutorial_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/onboarding_scaffold.dart';
 
@@ -100,6 +101,13 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
 
     setState(() => _isSubmitting = true);
 
+    final pendingUserId = ref.read(currentUserProvider)?.id ?? '';
+    final tutorialService = ref.read(tutorialServiceProvider);
+    if (pendingUserId.isNotEmpty) {
+      // Mark eligible before updateProfile triggers router.refresh().
+      await tutorialService.markEligibleForFirstTimeOnboarding(pendingUserId);
+    }
+
     try {
       await ref
           .read(authNotifierProvider.notifier)
@@ -112,17 +120,22 @@ class _CompleteProfilePageState extends ConsumerState<CompleteProfilePage> {
           );
 
       final authState = ref.read(authNotifierProvider);
-      if (authState.hasError && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(authState.error.toString()),
-            backgroundColor: AppColors.errorRed,
-          ),
-        );
+      if (authState.hasError) {
+        if (pendingUserId.isNotEmpty) {
+          await tutorialService.clearPendingOnboarding(pendingUserId);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(authState.error.toString()),
+              backgroundColor: AppColors.errorRed,
+            ),
+          );
+        }
       }
       // On success: currentUserProvider is updated by the notifier,
       // which triggers router.refresh(), which sees fullName is now set
-      // and automatically redirects to /home. No manual navigation needed.
+      // and redirects to /onboarding (for newly registered users) or /home.
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

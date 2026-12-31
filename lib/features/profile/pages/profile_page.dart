@@ -135,6 +135,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 _ImpactStats(user: user),
                 _QuickActions(),
                 _BadgesSection(badges: badges, onSeeAll: () => context.push('/profile/badges')),
+                const ProfileHelpTutorialsSection(),
                 const ProfileAboutSection(),
                 const ProfileLegalSection(),
                 const ProfileTaxSection(),

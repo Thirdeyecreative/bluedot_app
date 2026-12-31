@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/api_client.dart';
+import '../../../core/tutorials/tutorial_provider.dart';
+import '../../scanner/widgets/green_lens_tutorial_sheet.dart';
+import '../../scanner/widgets/photography_quality_guide_sheet.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/config/api_config.dart';
@@ -1013,6 +1016,55 @@ class ProfileTaxSection extends StatelessWidget {
       ),
     ],
   );
+}
+
+class ProfileHelpTutorialsSection extends ConsumerWidget {
+  const ProfileHelpTutorialsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionHeader('Help & Tutorials'),
+          _SettingsTile(
+            icon: Icons.explore_outlined,
+            label: 'Explore BlueDot',
+            subtitle: 'Replay the 5-page mission & feature overview',
+            iconColor: AppColors.primaryBlue,
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textLight),
+            onTap: () => context.push('/onboarding?replay=1'),
+          ),
+          _SettingsTile(
+            icon: Icons.auto_awesome_outlined,
+            label: 'Replay Feature Walkthrough',
+            subtitle: 'Interactive spotlight tour on Home',
+            iconColor: AppColors.primaryGreen,
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textLight),
+            onTap: () {
+              context.go('/home');
+              Future<void>.delayed(const Duration(milliseconds: 180), () {
+                ref.read(walkthroughReplayProvider.notifier).trigger();
+              });
+            },
+          ),
+          _SettingsTile(
+            icon: Icons.camera_alt_outlined,
+            label: 'How to Scan a Tree',
+            subtitle: 'Step-by-step Green Lens tagging tutorial',
+            iconColor: AppColors.forestGreen,
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textLight),
+            onTap: () => GreenLensTutorialSheet.show(context, replayOnly: true),
+          ),
+          _SettingsTile(
+            icon: Icons.tips_and_updates_outlined,
+            label: 'Photography Tips',
+            subtitle: 'Photo quality guide & reference examples',
+            iconColor: AppColors.warningAmber,
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textLight),
+            onTap: () => PhotographyQualityGuideSheet.show(context),
+          ),
+        ],
+      );
 }
 
 class ProfileLegalSection extends ConsumerWidget {

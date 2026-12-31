@@ -31,7 +31,9 @@ import '../../features/profile/pages/edit_profile_page.dart';
 import '../../features/profile/pages/legal_page.dart';
 import '../../features/profile/pages/certificates_page.dart';
 import '../../features/auth/pages/complete_profile_page.dart';
+import '../../features/onboarding/pages/onboarding_page.dart';
 import '../../features/scanner/pages/green_lens_page.dart';
+import '../tutorials/tutorial_provider.dart';
 import '../widgets/no_internet_page.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -52,6 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isLegal = state.matchedLocation == '/terms' ||
           state.matchedLocation == '/privacy';
       final isCompleteProfile = state.matchedLocation == '/complete-profile';
+      final isOnboarding = state.matchedLocation == '/onboarding';
       final isNoInternet = state.matchedLocation == '/no-internet';
 
       if (isSplash || isNoInternet || isLegal) return null;
@@ -68,6 +71,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (needsProfileCompletion) {
         return isCompleteProfile ? null : '/complete-profile';
       }
+
+      // First-time onboarding check: strictly scoped to users flagged after
+      // completing /complete-profile; existing users bypass straight to /home.
+      final tutorialService = ref.read(tutorialServiceProvider);
+      if (tutorialService.isOnboardingPendingSync(currentUser.id)) {
+        return isOnboarding ? null : '/onboarding';
+      }
+
+      // Allow explicit replay navigation to /onboarding?replay=1.
+      if (isOnboarding) return null;
       
       // If logged in and profile is complete, don't let them stay on auth pages or complete-profile
       if (isAuth || isCompleteProfile) return '/home';
@@ -110,6 +123,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/complete-profile',
         builder: (context, state) => const CompleteProfilePage(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) {
+          final replayOnly = state.uri.queryParameters['replay'] == '1';
+          return OnboardingPage(replayOnly: replayOnly);
+        },
       ),
       GoRoute(path: '/scanner', builder: (__, _) => const GreenLensPage()),
       GoRoute(path: '/map', builder: (__, _) => const EcoGardenPage()),

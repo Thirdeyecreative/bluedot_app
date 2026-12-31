@@ -14,12 +14,18 @@ class InAppCameraPage extends StatefulWidget {
   final int maxImages;
   final String title;
   final String? instructionText;
+  final String? categoryLabel;
+  final String? referenceAssetPath;
+  final bool singleShot;
 
   const InAppCameraPage({
-    super.key, 
-    this.maxImages = 5, 
+    super.key,
+    this.maxImages = 5,
     this.title = 'Capture Photos',
     this.instructionText,
+    this.categoryLabel,
+    this.referenceAssetPath,
+    this.singleShot = false,
   });
 
   @override
@@ -32,14 +38,20 @@ Future<List<File>> openInAppCamera(
   int maxImages = 5,
   String title = 'Capture Photos',
   String? instructionText,
+  String? categoryLabel,
+  String? referenceAssetPath,
+  bool singleShot = false,
 }) async {
   final result = await Navigator.of(context).push<List<File>>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => InAppCameraPage(
-        maxImages: maxImages, 
+        maxImages: maxImages,
         title: title,
         instructionText: instructionText,
+        categoryLabel: categoryLabel,
+        referenceAssetPath: referenceAssetPath,
+        singleShot: singleShot,
       ),
     ),
   );
@@ -218,32 +230,82 @@ class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingOb
                                   fit: StackFit.expand,
                                   children: [
                                     CameraPreview(_controller!),
-                                    if (widget.instructionText != null && !atMax)
+                                    if (widget.categoryLabel != null)
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: Center(
+                                            child: Container(
+                                              width: 240,
+                                              height: 240,
+                                              decoration: BoxDecoration(
+                                                borderRadius: BorderRadius.circular(24),
+                                                border: Border.all(
+                                                  color: AppColors.primaryYellow.withOpacity(0.55),
+                                                  width: 1.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if ((widget.instructionText != null || widget.categoryLabel != null) && !atMax)
                                       Positioned(
-                                        top: 16,
-                                        left: 16,
-                                        right: 16,
+                                        top: 14,
+                                        left: 14,
+                                        right: 14,
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                           decoration: BoxDecoration(
-                                            color: Colors.black.withOpacity(0.65),
-                                            borderRadius: BorderRadius.circular(12),
-                                            border: Border.all(color: AppColors.primaryYellow.withOpacity(0.4)),
+                                            color: Colors.black.withOpacity(0.68),
+                                            borderRadius: BorderRadius.circular(14),
+                                            border: Border.all(color: AppColors.primaryYellow.withOpacity(0.45)),
                                           ),
                                           child: Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment: CrossAxisAlignment.center,
                                             children: [
-                                              const Icon(Icons.tips_and_updates_rounded, color: AppColors.primaryYellow, size: 20),
-                                              const SizedBox(width: 12),
+                                              if (widget.referenceAssetPath != null) ...[
+                                                ClipRRect(
+                                                  borderRadius: BorderRadius.circular(8),
+                                                  child: Image.asset(
+                                                    widget.referenceAssetPath!,
+                                                    width: 44,
+                                                    height: 44,
+                                                    fit: BoxFit.cover,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 10),
+                                              ] else ...[
+                                                const Icon(Icons.tips_and_updates_rounded, color: AppColors.primaryYellow, size: 20),
+                                                const SizedBox(width: 10),
+                                              ],
                                               Expanded(
-                                                child: Text(
-                                                  widget.instructionText!,
-                                                  style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    if (widget.categoryLabel != null)
+                                                      Padding(
+                                                        padding: const EdgeInsets.only(bottom: 2),
+                                                        child: Text(
+                                                          widget.categoryLabel!,
+                                                          style: const TextStyle(
+                                                            color: AppColors.primaryYellow,
+                                                            fontSize: 12,
+                                                            fontWeight: FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    if (widget.instructionText != null)
+                                                      Text(
+                                                        widget.instructionText!,
+                                                        style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.35),
+                                                      ),
+                                                  ],
                                                 ),
                                               ),
                                             ],
                                           ),
-                                        ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.2, end: 0),
+                                        ).animate().fadeIn(duration: 300.ms).slideY(begin: -0.15, end: 0),
                                       ),
                                     if (atMax)
                                       Container(
@@ -340,11 +402,11 @@ class _InAppCameraPageState extends State<InAppCameraPage> with WidgetsBindingOb
                                   ),
                                 ),
                                 SizedBox(
-                                  width: 64,
+                                  width: widget.singleShot ? 88 : 64,
                                   child: TextButton(
                                     onPressed: _captured.isEmpty || _finishing ? null : _done,
                                     child: Text(
-                                      'Done',
+                                      widget.singleShot ? 'Use Photo' : 'Done',
                                       style: TextStyle(
                                         color: _captured.isEmpty ? Colors.white38 : AppColors.primaryYellow,
                                         fontWeight: FontWeight.w700,

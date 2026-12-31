@@ -36,6 +36,8 @@ class CapsuleNavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final List<CapsuleNavItem> items;
   final VoidCallback? onCenterTap;
+  final GlobalKey? centerButtonKey;
+  final List<GlobalKey?>? itemKeys;
 
   /// Background color of the floating bar.
   final Color backgroundColor;
@@ -55,6 +57,8 @@ class CapsuleNavBar extends StatelessWidget {
     required this.onTap,
     required this.items,
     this.onCenterTap,
+    this.centerButtonKey,
+    this.itemKeys,
     this.backgroundColor = AppColors.primaryBlue,
     this.activeCapsuleColor = const Color(0xFF26377B),
     this.activeColor = Colors.white,
@@ -121,21 +125,25 @@ class CapsuleNavBar extends StatelessWidget {
       }
 
       final isSelected = i == currentIndex;
+      final itemKey = (itemKeys != null && i < itemKeys!.length)
+          ? itemKeys![i]
+          : null;
+      final tabItem = _CapsuleTabItem(
+        key: ValueKey('capsule-tab-$i'),
+        item: items[i],
+        isSelected: isSelected,
+        activeCapsuleColor: activeCapsuleColor,
+        activeColor: activeColor,
+        inactiveColor: inactiveColor,
+        onTap: () {
+          if (!isSelected) {
+            HapticFeedback.selectionClick();
+            onTap(i);
+          }
+        },
+      );
       children.add(
-        _CapsuleTabItem(
-          key: ValueKey('capsule-tab-$i'),
-          item: items[i],
-          isSelected: isSelected,
-          activeCapsuleColor: activeCapsuleColor,
-          activeColor: activeColor,
-          inactiveColor: inactiveColor,
-          onTap: () {
-            if (!isSelected) {
-              HapticFeedback.selectionClick();
-              onTap(i);
-            }
-          },
-        ),
+        itemKey != null ? KeyedSubtree(key: itemKey, child: tabItem) : tabItem,
       );
     }
 
@@ -144,6 +152,7 @@ class CapsuleNavBar extends StatelessWidget {
 
   Widget _buildCenterActionButton(BuildContext context) {
     return GestureDetector(
+      key: centerButtonKey,
       onTap: () {
         HapticFeedback.heavyImpact();
         onCenterTap?.call();
