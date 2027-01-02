@@ -119,7 +119,7 @@ class _TreeIdentifyReviewPageState extends State<TreeIdentifyReviewPage> {
                       if (pn?.family != null && pn!.family!.isNotEmpty)
                         Chip(label: Text(pn.family!), visualDensity: VisualDensity.compact),
                       if (co2 != null)
-                        Chip(label: Text('${co2.toStringAsFixed(1)} kg CO2/yr'), visualDensity: VisualDensity.compact),
+                        Chip(label: Text('~${co2.toStringAsFixed(1)} kg CO2/yr (est.)'), visualDensity: VisualDensity.compact),
                     ],
                   ),
                   if (estAge != null) ...[

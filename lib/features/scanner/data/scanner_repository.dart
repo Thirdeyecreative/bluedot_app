@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/services/foreground_location.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/services/api_client.dart';
+import '../models/identification_session_model.dart';
 import '../models/scan_result_model.dart';
 
 final scannerRepositoryProvider = Provider<ScannerRepository>((ref) {
@@ -34,6 +36,94 @@ class ScanHistoryPage {
 class ScannerRepository {
   final ApiClient _api;
   ScannerRepository(this._api);
+
+  String get _sessionsBase =>
+      ApiConfig.scan.replaceFirst('/scan', '/identification-sessions');
+
+  Future<IdentificationSession> createIdentificationSession({
+    required List<CapturedTreePhoto> photos,
+    required String idempotencyKey,
+  }) async {
+    final captureMeta = [for (final p in photos) p.toMetadataJson()];
+    final hasAnyCategory = photos.any((p) => p.category != null);
+    final json = await _api.multipartPost(
+      _sessionsBase,
+      fields: {
+        'capture_metadata': jsonEncode(captureMeta),
+      },
+      repeatedFields: hasAnyCategory
+          ? [for (final p in photos) MapEntry('categories', p.category?.id ?? 'unspecified')]
+          : const [],
+      files: [for (final p in photos) p.file],
+      fileField: 'images',
+      extraHeaders: {'Idempotency-Key': idempotencyKey},
+      timeout: const Duration(seconds: 60),
+    );
+    return IdentificationSession.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<IdentificationSession> getIdentificationSession(String sessionId) async {
+    final json = await _api.get('$_sessionsBase/$sessionId');
+    return IdentificationSession.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<List<IdentificationSession>> fetchActiveIdentificationSessions() async {
+    final json = await _api.get('$_sessionsBase/active') as Map<String, dynamic>;
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .map((e) => IdentificationSession.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<IdentificationSession> retryIdentificationSession(String sessionId) async {
+    final json = await _api.post(
+      '$_sessionsBase/$sessionId/retry',
+      timeout: const Duration(seconds: 60),
+    );
+    return IdentificationSession.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<void> cancelIdentificationSession(String sessionId) async {
+    await _api.post('$_sessionsBase/$sessionId/cancel');
+  }
+
+  /// Phase 4 single-identification save: reuses persisted photos and AI result
+  /// from an `identified` session (0 re-uploads, 0 second AI calls).
+  Future<ScanResult> scanTreeFromSession({
+    required String identificationId,
+    required Position location,
+    String? notes,
+    double? heightM,
+    double? girthCm,
+    String? healthStatus,
+  }) async {
+    final fields = <String, String>{
+      'identification_id': identificationId,
+      'lat': location.latitude.toString(),
+      'lng': location.longitude.toString(),
+      for (final entry in locationEvidence(location).entries)
+        if (entry.key != 'latitude' && entry.key != 'longitude')
+          entry.key: entry.value.toString(),
+    };
+    if (notes != null && notes.trim().isNotEmpty) {
+      fields['notes'] = notes.trim();
+    }
+    if (heightM != null && heightM > 0) {
+      fields['height_m'] = heightM.toString();
+    }
+    if (girthCm != null && girthCm > 0) {
+      fields['girth_cm'] = girthCm.toString();
+    }
+    if (healthStatus != null && healthStatus.trim().isNotEmpty) {
+      fields['health_status'] = healthStatus.trim();
+    }
+    final json = await _api.multipartPost(
+      ApiConfig.scan,
+      fields: fields,
+      timeout: const Duration(seconds: 30),
+    );
+    return ScanResult.fromJson(json as Map<String, dynamic>);
+  }
 
   Future<ScanResult> identifyTree({required List<File> images}) async {
     final endpoint = ApiConfig.scan.replaceFirst('/scan', '/identify');

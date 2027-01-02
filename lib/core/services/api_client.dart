@@ -114,12 +114,14 @@ class ApiClient {
     String url, {
     dynamic body,
     bool requireAuth = true,
+    Duration? timeout,
   }) async {
     final res = await _guard(() async => _http.post(
           Uri.parse(url),
           headers: await _headers(requireAuth: requireAuth),
           body: body != null ? jsonEncode(body) : null,
       ),
+      timeout: timeout,
     );
     return _handle(res);
   }
@@ -166,10 +168,12 @@ class ApiClient {
   Future<dynamic> multipartPost(
     String url, {
     required Map<String, String> fields,
+    List<MapEntry<String, String>> repeatedFields = const [],
     List<File> files = const [],
     List<int>? fileBytes,
     String? filename,
     String fileField = 'images',
+    Map<String, String>? extraHeaders,
     bool requireAuth = true,
     Duration? timeout,
   }) async {
@@ -177,7 +181,17 @@ class ApiClient {
       final request = http.MultipartRequest('POST', Uri.parse(url));
       final hdrs = await _headers(requireAuth: requireAuth);
       request.headers.addAll(hdrs);
+      if (extraHeaders != null && extraHeaders.isNotEmpty) {
+        request.headers.addAll(extraHeaders);
+      }
       request.fields.addAll(fields);
+      if (repeatedFields.isNotEmpty) {
+        // http.MultipartRequest.fields is a Map, so repeated keys (like FastAPI
+        // List[str] Form fields) must be added as separate MultipartFile string parts.
+        for (final entry in repeatedFields) {
+          request.files.add(http.MultipartFile.fromString(entry.key, entry.value));
+        }
+      }
       // All files are sent under the same repeated field name, which FastAPI
       // collects into a `List[UploadFile]`.
       for (final file in files) {
@@ -257,21 +271,40 @@ class ApiClient {
       if (res.body.isEmpty) return null;
       return jsonDecode(res.body);
     }
+    String? code;
+    bool? retryable;
+    try {
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic>) {
+        final detail = decoded['detail'];
+        if (detail is Map<String, dynamic>) {
+          code = detail['code'] as String?;
+          retryable = detail['retryable'] as bool?;
+        }
+        code ??= decoded['code'] as String?;
+        retryable ??= decoded['retryable'] as bool?;
+      }
+    } catch (_) {}
     throw ApiException(
       message: _extractMessage(res.body, res.statusCode),
       statusCode: res.statusCode,
+      code: code,
+      retryable: retryable,
     );
   }
 
   /// Pulls a human-readable message out of an error body. Handles FastAPI's
-  /// `{"detail": "..."}`, its `{"detail": [{"msg": ...}]}` validation shape,
-  /// and a legacy `{"message": ...}`, falling back to a status-based default.
+  /// `{"detail": "..."}`, its `{"detail": {"message": ...}}`, its
+  /// `{"detail": [{"msg": ...}]}` validation shape, and legacy `{"message": ...}`.
   String _extractMessage(String body, int statusCode) {
     try {
       final decoded = jsonDecode(body);
       if (decoded is Map<String, dynamic>) {
         final detail = decoded['detail'] ?? decoded['message'] ?? decoded['error'];
         if (detail is String && detail.trim().isNotEmpty) return detail.trim();
+        if (detail is Map && detail['message'] is String) {
+          return (detail['message'] as String).trim();
+        }
         if (detail is List && detail.isNotEmpty) {
           final first = detail.first;
           if (first is Map && first['msg'] is String) {
@@ -316,7 +349,14 @@ class ApiClient {
 class ApiException implements Exception {
   final String message;
   final int statusCode;
-  const ApiException({required this.message, required this.statusCode});
+  final String? code;
+  final bool? retryable;
+  const ApiException({
+    required this.message,
+    required this.statusCode,
+    this.code,
+    this.retryable,
+  });
 
   /// True when the failure was connectivity/timeout rather than a server reply.
   bool get isNetworkError => statusCode == 0;

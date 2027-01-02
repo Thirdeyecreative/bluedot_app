@@ -216,13 +216,16 @@ void main() {
     });
 
     tearDown(() {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
+      try {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      } catch (_) {}
     });
 
-    testWidgets('handles 1-5 photos, descriptive coverage levels, remove, and preserves photos across Quality Guide', (tester) async {
+    testWidgets('simple camera-only 1-5 capture, no category cards, no Gallery, retake/remove, max 5 limit, Quality Guide preserved', (tester) async {
       List<File>? submitted;
+      var callIdx = 0;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -233,8 +236,15 @@ void main() {
                   submitted = await Navigator.of(context).push<List<File>>(
                     MaterialPageRoute(
                       builder: (_) => GuidedCapturePage(
-                        onCameraCapture: (cat) async => sampleFiles[cat.index],
-                        onGalleryPick: (cat) async => sampleFiles[cat.index],
+                        onCameraBatchCapture: (maxRemaining) async {
+                          final take = maxRemaining == 5 ? 1 : 2;
+                          final out = <File>[];
+                          for (var i = 0; i < take && i < maxRemaining; i++) {
+                            out.add(sampleFiles[(callIdx++) % sampleFiles.length]);
+                          }
+                          return out;
+                        },
+                        onCameraRetake: (idx) async => sampleFiles[idx % sampleFiles.length],
                       ),
                     ),
                   );
@@ -249,54 +259,60 @@ void main() {
       await tester.tap(find.text('Start Capture'));
       await tester.pumpAndSettle();
 
-      expect(find.text('0 of 5 photos added'), findsOneWidget);
-      expect(find.text('Full Tree'), findsOneWidget);
-      expect(find.text('Leaves'), findsOneWidget);
+      // Clean simplified screen: no Gallery, no 5 separate category cards
+      expect(find.text('0 of 5 photos'), findsOneWidget);
+      expect(find.text('Gallery'), findsNothing);
+      expect(find.text('Flowers or Fruits'), findsNothing);
+      expect(find.textContaining('Live camera only'), findsOneWidget);
 
-      // Capture 1 photo -> Limited coverage
-      await tester.tap(find.text('Camera').first);
+      // Capture 1 photo
+      await tester.tap(find.text('Capture Photos'));
       await tester.pumpAndSettle();
-      expect(find.text('1 of 5 photos added'), findsOneWidget);
-      expect(find.text('Limited'), findsOneWidget);
+      expect(find.text('1 of 5 photos'), findsOneWidget);
+      expect(find.text('Photo 1'), findsOneWidget);
 
-      // Capture 2nd photo -> Moderate coverage
-      await tester.tap(find.text('Camera').first);
+      // Capture 2 more -> 3 of 5 (Strong Coverage)
+      await tester.tap(find.text('Add Photo (1/5)'));
       await tester.pumpAndSettle();
-      expect(find.text('2 of 5 photos added'), findsOneWidget);
-      expect(find.text('Moderate'), findsOneWidget);
+      expect(find.text('3 of 5 photos'), findsOneWidget);
+      expect(find.text('Strong Coverage'), findsOneWidget);
 
-      // Open Quality Guide and close it -> captured photos remain intact
+      // Retake Photo 1 (scroll grid into view on compact 800x600 test surface)
+      await tester.drag(find.byType(ListView), const Offset(0, -240));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.camera_alt_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, 240));
+      await tester.pumpAndSettle();
+      expect(find.text('3 of 5 photos'), findsOneWidget);
+
+      // Open Quality Guide and close -> photos stay intact
       await tester.tap(find.text('Quality Guide'));
       await tester.pumpAndSettle();
       expect(find.text('Tree Photography Guide'), findsOneWidget);
       await tester.tap(find.text('Got It'));
       await tester.pumpAndSettle();
-      expect(find.text('2 of 5 photos added'), findsOneWidget);
+      expect(find.text('3 of 5 photos'), findsOneWidget);
 
-      // Remove 1 photo -> drops to 1 of 5
-      await tester.tap(find.text('Remove').first);
+      // Remove 1 photo -> drops to 2 of 5 (Good)
+      await tester.tap(find.byIcon(Icons.close_rounded).first);
       await tester.pumpAndSettle();
-      expect(find.text('1 of 5 photos added'), findsOneWidget);
+      expect(find.text('2 of 5 photos'), findsOneWidget);
+      expect(find.text('Good'), findsOneWidget);
 
-      // Add 2 more via remaining slots -> 3 of 5 -> Strong Photo Coverage
-      await tester.ensureVisible(find.text('Camera').first);
-      await tester.tap(find.text('Camera').first);
+      // Capture to 5 -> capped & disabled
+      await tester.tap(find.text('Add Photo (2/5)'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Gallery').first);
-      await tester.tap(find.text('Gallery').first);
+      await tester.tap(find.text('Add Photo (4/5)'));
       await tester.pumpAndSettle();
+      expect(find.text('5 of 5 photos'), findsOneWidget);
+      expect(find.text('Maximum 5 photos reached'), findsOneWidget);
 
-      // Scroll back to header to verify 3 of 5 & Strong Photo Coverage
-      await tester.drag(find.byType(ListView), const Offset(0, 500));
-      await tester.pumpAndSettle();
-      expect(find.text('3 of 5 photos added'), findsOneWidget);
-      expect(find.text('Strong Photo Coverage'), findsOneWidget);
-
-      // Submit
-      await tester.tap(find.text('Identify Tree (3/5 photos)'));
+      // Submit 5 photos
+      await tester.tap(find.text('Identify Tree (5/5 photos)'));
       await tester.pumpAndSettle();
       expect(submitted, isNotNull);
-      expect(submitted!.length, 3);
+      expect(submitted!.length, 5);
     });
   });
 

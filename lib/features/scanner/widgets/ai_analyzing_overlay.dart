@@ -4,7 +4,14 @@ import '../../../core/constants/app_colors.dart';
 
 class AiAnalyzingOverlay extends StatelessWidget {
   final File? backdropImage;
-  const AiAnalyzingOverlay({super.key, this.backdropImage});
+  final String title;
+  final String subtitle;
+  const AiAnalyzingOverlay({
+    super.key,
+    this.backdropImage,
+    this.title = 'Identifying your tree',
+    this.subtitle = 'Your scan result will appear here.',
+  });
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -43,10 +50,10 @@ class AiAnalyzingOverlay extends StatelessWidget {
               const SizedBox(height: 28),
               Semantics(
                 liveRegion: true,
-                child: const Text(
-                  'Identifying your tree',
+                child: Text(
+                  title,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
@@ -54,10 +61,10 @@ class AiAnalyzingOverlay extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Your scan result will appear here.',
+              Text(
+                subtitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70, fontSize: 16),
+                style: const TextStyle(color: Colors.white70, fontSize: 16),
               ),
             ],
           ),

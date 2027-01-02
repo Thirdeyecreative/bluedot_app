@@ -42,6 +42,27 @@ class ScanResultNotifier extends Notifier<ScanResult?> {
     state = result;
     return result;
   }
+
+  Future<ScanResult?> scanFromSession({
+    required String identificationId,
+    required Position location,
+    String? notes,
+    double? heightM,
+    double? girthCm,
+    String? healthStatus,
+  }) async {
+    state = null;
+    final result = await ref.read(scannerRepositoryProvider).scanTreeFromSession(
+          identificationId: identificationId,
+          location: location,
+          notes: notes,
+          heightM: heightM,
+          girthCm: girthCm,
+          healthStatus: healthStatus,
+        );
+    state = result;
+    return result;
+  }
 }
 
 // Scan history
